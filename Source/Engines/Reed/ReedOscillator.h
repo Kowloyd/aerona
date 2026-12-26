@@ -17,7 +17,7 @@ public:
     {
         float hz[kLayers], level[kLayers], pan[kLayers];
         ReedHarmonics::Shape shape;
-        float pressure = 0, ringSeconds = .06f, interaction = 0, metal = 0, speak = 1, mix = 1, breed = 0; const float* cross = nullptr;
+        float pressure = 0, ringSeconds = .06f, interaction = 0, metal = 0, speak = 1, mix = 1;
     };
 
     void start (float phaseRelation, Rng& rng, bool fromSilence, float startAmp) noexcept
@@ -72,19 +72,16 @@ public:
 
         for (int i = 0; i < n; ++i)
         {
-            // Breeding: the finished sound bends the reeds that make it. Bounded, so it can only sing, not explode.
-            const float x0 = f.breed > 0.0f ? 2.6f * f.breed * f.cross[i] : 0.0f, warp = x0 * (1.0f - 0.10f * x0 * x0), hold = 1.0f - 0.5f * x0 * x0 * (1.0f - 0.0833f * x0 * x0);
-            const float bias = b0 + inter * chamber + 0.5f * x0;
+            const float bias = b0 + inter * chamber;
             float outL = 0, outR = 0, sum = 0;
             for (int l = 0; l < kLayers; ++l)
             {
                 const float ns = s[l] * cr[l] + c[l] * sr_[l];
                 c[l] = c[l] * cr[l] - s[l] * sr_[l];  s[l] = ns;
                 const float a = (ampNow[l] += inc[l]);
-                const float sw = ns * hold + c[l] * warp, cw = c[l] * hold - ns * warp;
-                const float yp = a * sw + bias, ym = bias - a * sw;
+                const float yp = a * ns + bias, ym = bias - a * ns;
                 const float gp = yp / std::sqrt (yp * yp + so2[l]), gm = ym / std::sqrt (ym * ym + so2[l]);
-                const float x = a * cw * (0.5f * odd * (gp + gm) + 0.5f * even * (gp - gm) + fund);
+                const float x = a * c[l] * (0.5f * odd * (gp + gm) + 0.5f * even * (gp - gm) + fund);
                 outL += gL[l] * x;  outR += gR[l] * x;  sum += f.level[l] * x;
             }
             const float mn = ms * mcr + mc * msr;  mc = mc * mcr - ms * msr;  ms = mn;

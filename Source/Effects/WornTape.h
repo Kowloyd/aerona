@@ -1,5 +1,5 @@
 #pragma once
-// Tape family from TROMBOZA and VINOVALOZA: reverse / half-speed heads, a held stutter that accelerates, and a worn machine.
+// Tape: reverse / half-speed heads, a held stutter that accelerates, and a worn machine.
 #include "../Utilities/DSPUtilities.h"
 
 namespace aerona
@@ -26,7 +26,7 @@ public:
         wander += (rng.bi() * 14 - wander) * (1 - std::exp (-dt / 0.6f));
         if ((dropT -= dt) <= 0) { const bool dip = dropGoal > 0.99f; dropGoal = dip ? 1 - 0.75f * rng.uni() : 1.0f; dropT = dip ? lerp (0.03f, 0.12f, rng.uni()) : lerp (0.5f, 3.5f, rng.uni()); }
         const float ms = amt * amt * (9 + 3.2f * std::sin (kTwoPi * wow) + 0.11f * std::sin (kTwoPi * flut) + std::clamp (wander, -2.0f, 2.0f));
-        const float step = (std::clamp (2 + ms * 0.001f * sr, 2.0f, 0.045f * sr) - del) / (float) n, drive = 1 + 3.5f * amt, make = 1 / std::pow (drive, 0.72f);
+        const float step = (std::clamp (2 + ms * 0.001f * sr, 2.0f, 0.045f * sr) - del) / (float) n, drive = 1 + 0.5f * amt, make = 1 / std::pow (drive, 0.72f);
         const float a = 1 - std::exp (-kTwoPi * std::clamp (19000 * std::pow (0.2f, amt), 1000.0f, sr * 0.45f) / sr), dropA = 1 - std::exp (-1 / (0.012f * sr)), wet = clamp01 (amt * 20), sl = 1 - std::exp (-1 / (0.012f * sr));
         if (s.stutter && ! looping)
         {

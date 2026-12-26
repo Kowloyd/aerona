@@ -7,16 +7,17 @@ namespace aerona
 struct RoutingMatrix
 {
     enum Mode { Serial, Parallel, Hybrid, Independent };
-    float reedToAir = 0, reedDirect = 1, reedToMorph = 0, airToMorph = 0, airDirect = 1, procToMorph = 1, extToMorph = 0, morphDry = 0;
+    float reedToAir = 0, reedDirect = 1, reedToMorph = 0, airToMorph = 0, airDirect = 1, procToMorph = 1, extToMorph = 0, mechToMorph = 0, morphDry = 0;
 
     void resolve (const SmoothedParameters& p, bool airOn, bool morphOn) noexcept
     {
         const int mode = p.asInt (P::routing);
         extToMorph = 0; morphDry = 0; procToMorph = 1;
         const int src = p.asInt (P::moSource);                       // Procedural, Reed, Air, Reed+Air, All, External
-        const float sReed = (src == 1 || src == 3 || src == 4) ? 1.0f : 0.0f, sAir = (src == 2 || src == 3 || src == 4) ? 1.0f : 0.0f;
+        const float sReed = (src == 1 || src == 3 || src == 4 || src == 7) ? 1.0f : 0.0f, sAir = (src == 2 || src == 3 || src == 4) ? 1.0f : 0.0f;
         const float sProc = (src == 0 || src == 4) ? 1.0f : 0.0f;
         extToMorph = src == 5 ? 1.0f : 0.0f;
+        mechToMorph = src >= 6 ? 1.0f : 0.0f;
         switch (mode)
         {
             case Serial:                                             // REED > AIR > MORPH, bypassed stages pass through

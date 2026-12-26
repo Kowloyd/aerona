@@ -41,7 +41,7 @@ void Randomizer::apply (ParamArray& p, Mode mode, const ParamSet& locked, std::u
     };
     auto experimental = [&]
     {
-        pick (P::routing, { 0, 1, 2 }); p[P::morphOn] = 1; pick (P::moSource, { 1, 1, 3, 3 }); pick (P::moA, { 0, 0, 2 }); pick (P::moB, { 2, 2, 3 });
+        pick (P::routing, { 0, 1, 2 }); p[P::morphOn] = 1; pick (P::moSource, { 1, 3, 6, 7 }); pick (P::moA, { 0, 0, 2 }); pick (P::moB, { 2, 2, 3 });
         p[P::grOn] = 1; p[P::spOn] = p[P::moB] == 3 ? 1.0f : 0.0f; range (P::moPos, .25f, .85f); range (P::moDepth, 0, .6f); range (P::moRate, .05f, .6f);
         range (P::grSize, 15, 380); range (P::grDens, 8, 100); range (P::grScat, 0, 1); pick (P::grPitch, { 0, 0, 0, 12, -12, 7 }); range (P::grFeed, 0, .8f); range (P::grSpread, .3f, 1);
         pick (P::spShift, { 0, 0, 12, -12, 7, 19 }); range (P::spBlur, .1f, .9f); range (P::spMotion, 0, .8f); range (P::spReso, 0, .9f); range (P::spDens, .4f, 1);
@@ -50,14 +50,14 @@ void Randomizer::apply (ParamArray& p, Mode mode, const ParamSet& locked, std::u
         if (r.uni() < .5f) { pick (P::exPrepType, { 0, 1, 2, 3 }); range (P::exPrep, .3f, 1); } else p[P::exPrep] = 0;
         if (r.uni() < .4f) range (P::exInst, .1f, .5f);
         if (r.uni() < .4f) range (P::exIrreg, .2f, .8f);
-        // Strange, but made of reeds: no distortion and no synthetic layer.
-        for (int z : { P::sawOn, P::rdDirt, P::sawDirt, P::saOn, P::riFold, P::riCrush, P::riRing, P::riBreed, P::tpWorn }) p[(size_t) z] = 0;
+        // Strange, but made of reeds, air and wood: never distortion.
+        p[P::saOn] = 0;
         auto maybe = [&] (int id, float prob, float lo, float hi) { if (r.uni() < prob) range (id, lo, hi); else p[(size_t) id] = 0; };
         pick (P::bdType, { 0, 1, 2, 3, 4, 5, 6 }); range (P::bdSize, -.5f, .5f); pick (P::acPlayers, { 1, 1, 2, 3 }); range (P::acLoose, .2f, 1);
         maybe (P::acHalf, .35f, .1f, .6f); maybe (P::acFall, .6f, .2f, 1); range (P::acScoop, .1f, 1); maybe (P::acCipher, .3f, .4f, .9f); maybe (P::acOver, .5f, .2f, .9f); range (P::acOverPos, .1f, .8f); maybe (P::meGasp, .5f, .2f, 1);
         maybe (P::exSwarm, .5f, .1f, .8f); maybe (P::exEvolve, .5f, .3f, 1); maybe (P::gsShake, .25f, .2f, .8f); maybe (P::riBone, .3f, .15f, .5f); maybe (P::riRepChance, .25f, .2f, .5f); p[P::riRepMode] = 6;
-        p[P::riOn] = p[P::riBone] > 0 || p[P::riRepChance] > 0 ? 1.0f : 0.0f; pick (P::riBoneTune, { 0, 1, 2, 3 }); range (P::riBoneDecay, .4f, 6);
-        const int s2 = P::slotP (P::kSlots - 2, 0); pick (s2, { 15, 16 }); pick (s2 + 1, { 2, 12, 22, 45, 46, 48 }); range (s2 + 2, .2f, .7f); p[(size_t) s2 + 3] = 0;
+        maybe (P::rcAmt, .3f, .5f, 1); pick (P::rcMode, { 0, 0, 1, 3, 4, 5 }); maybe (P::meCreak, .5f, .2f, 1); range (P::meLevel, .3f, .9f); range (P::mePad, .2f, 1); range (P::meCorner, .2f, 1); range (P::rdLife, .3f, 1); range (P::bdMove, .2f, 1); pick (P::riBoneTune, { 0, 1, 2, 3 }); range (P::riBoneDecay, .4f, 6);
+        const int s2 = P::slotP (P::kSlots - 2, 0); pick (s2, { 15, 16 }); pick (s2 + 1, { 2, 12, 22, 38, 39, 41, 43 }); range (s2 + 2, .2f, .7f); p[(size_t) s2 + 3] = 0;
         const int s = P::slotP (P::kSlots - 1, 0);
         pick (s, { 1, 2, 8, 13 }); pick (s + 1, { 2, 10, 12, 13, 22 }); range (s + 2, -.4f, .4f); p[(size_t) s + 3] = 1;
         chance (P::dlOn, .5f); range (P::dlMix, .1f, .35f); range (P::dlFeed, .2f, .7f); pick (P::rvMode, { 1, 2, 3 }); range (P::rvMix, .2f, .5f); range (P::rvDecay, 2, 12);

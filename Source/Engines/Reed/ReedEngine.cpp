@@ -15,7 +15,7 @@ void ReedSettings::load (const SmoothedParameters& p, int registerIndex) noexcep
 void ReedVoice::seed (std::uint32_t s) noexcept
 {
     rng.seed (s); wobble.seed (s + 100);
-    for (int l = 0; l < kLayers; ++l) drift[l].seed (s * 7 + (std::uint32_t) l);
+    for (int l = 0; l < kLayers; ++l) { drift[l].seed (s * 7 + (std::uint32_t) l); flick[l].seed (s * 11 + 90u + (std::uint32_t) l); }
 }
 
 void ReedVoice::start (int note, const ReedSettings& s, bool fromSilence, float quick) noexcept
@@ -60,13 +60,15 @@ void ReedVoice::render (const ReedSettings& s, const Mods& m, float hz, float pr
     for (int l = 0; l < kLayers; ++l)
     {
         const float d = drift[l].tick ((1.3f + 0.4f * (float) l) * (1.0f + 5.0f * chaos + 2.0f * s.irregular), dt);
-        float cents = tuned.cents[l] + pattern[l] * (s.detune + 40.0f * m.detune) + sag
+        const float fl = flick[l].tick (17.0f + 9.0f * (float) l, dt);              // turbulence in the slot: never the same cycle twice
+        float cents = 7.0f * m.life * fl + tuned.cents[l] + pattern[l] * (s.detune + 40.0f * m.detune) + sag
                           + 7.0f * s.age * reedErr[l] + 6.0f * s.pitchVar * noteErr + 7.0f * s.mech * d + 5.0f * turb - 38.0f * s.scoop * std::exp (-age / (0.018f + 0.012f * (float) l)) - 115.0f * m.halfKey * (0.75f + 0.25f * reedErr[l]) - 90.0f * m.fall + 130.0f * chaos * chaos * d;
         if (s.preparation == 3) cents += 70.0f * prep * reedErr[l] + 25.0f * prep * d;                       // loose pins
         f.hz[l] = hz * s.reg.ratio[l] * std::exp2 (cents / 1200.0f) + tuned.hz[l];
         f.level[l] = tuned.level[l] * std::max (0.0f, 1.0f + (0.25f * s.mech + 0.9f * chaos) * d) * (1.0f + 0.2f * s.age * reedErr[l]);
         if (solo >= 0 && l != solo) f.level[l] *= 1.0f - soloNow;
         f.level[l] *= 1.0f + 0.16f * reedErr[l];
+        f.level[l] *= 1.0f + 0.30f * m.life * fl;
         f.pan[l] = std::clamp (panPos[l] * s.spread + m.seat, -1.0f, 1.0f);
         total += f.level[l] * f.level[l];
     }
@@ -75,7 +77,7 @@ void ReedVoice::render (const ReedSettings& s, const Mods& m, float hz, float pr
     for (auto& v : f.level) v *= norm;
 
     f.pressure = pressure; f.ringSeconds = std::max (0.004f, s.release * 0.5f);
-    f.interaction = s.coupling.interaction * 2.2f; f.speak = speak; f.breed = m.cross != nullptr ? m.breed : 0.0f; f.cross = m.cross; f.mix = s.mix;
+    f.interaction = s.coupling.interaction * 2.2f; f.speak = speak; f.mix = s.mix;
     f.metal = norm * (clamp01 (s.metal + 0.6f * std::max (0.0f, m.character)) + (s.preparation == 2 ? 2.2f * prep : 0.0f));
 
     float tl[kMaxChunk] {}, tr[kMaxChunk] {};
@@ -84,8 +86,7 @@ void ReedVoice::render (const ReedSettings& s, const Mods& m, float hz, float pr
     if (doubled < 0) { float top = 0; for (int l = 0; l < kLayers; ++l) if (f.level[l] > 0.001f) top = std::max (top, f.hz[l]); doubled = sr < 60000.0f && 5.6f * top / (0.5f * sr) > 0.8f * f.shape.soft; }
     if (doubled > 0)
     {
-        float a[2][2 * kMaxChunk] {}, op[2 * kMaxChunk] {}, cx[2 * kMaxChunk];
-        if (f.cross != nullptr) { for (int i = 0; i < 2 * n; ++i) cx[i] = f.cross[i / 2]; f.cross = cx; }
+        float a[2][2 * kMaxChunk] {}, op[2 * kMaxChunk] {};
         osc.render (f, a[0], a[1], op, 2 * n, 2.0f * sr);
         static constexpr float k[2][2] = { { 0.07986642623635751f, 0.5453536510711322f }, { 0.28382934487410993f, 0.8344118914807379f } };
         for (int c = 0; c < 2; ++c)

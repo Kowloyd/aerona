@@ -5,7 +5,7 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; AeronaProcessor p; p.setPlayConfigDetails (0, 2, 48000, 256); p.prepareToPlay (48000, 256);
     AeronaEditor ed (p); const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : "snapshots"); out.createDirectory();
-    p.param (aerona::P::seqOn).setValueNotifyingHost (1); p.param (aerona::P::seqOut).setValueNotifyingHost (.5f); p.param (aerona::P::morphOn).setValueNotifyingHost (1); p.presets.setLocked (aerona::P::rdRich, true); p.param (aerona::P::riOn).setValueNotifyingHost (1);
+    p.param (aerona::P::seqOn).setValueNotifyingHost (1); p.param (aerona::P::seqOut).setValueNotifyingHost (.5f); p.param (aerona::P::morphOn).setValueNotifyingHost (1); p.presets.setLocked (aerona::P::rdRich, true); p.param (aerona::P::rcAmt).setValueNotifyingHost (.9f);
     for (int i = 0; i < 16; ++i) { p.param (aerona::P::stepP (i, 1)).setValueNotifyingHost (.35f + .6f * (float) ((i * 5) % 8) / 8); p.param (aerona::P::stepP (i, 3)).setValueNotifyingHost (.5f + (float) ((i * 7) % 12 - 5) / 48); p.param (aerona::P::stepP (i, 6)).setValueNotifyingHost ((float) (i % 5) / 4); if (i % 5 == 3) p.param (aerona::P::stepP (i, 0)).setValueNotifyingHost (0); }
     p.audition = true; juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m; int bad = 0;
     for (int pg = 0; pg < AeronaCanvas::N; ++pg)

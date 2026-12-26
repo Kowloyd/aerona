@@ -33,9 +33,9 @@ public:
         return subLeft > 0 && subBeat > b ? std::min (main, subBeat) : main;
     }
 
-    /** fire (note, velocity, gateBeats). Rhythm follows song position; the note order follows the phrase. */
-    template <typename Fn>
-    void tick (const SmoothedParameters& p, const HeldNotes& held, double b0, double b1, Fn&& fire) noexcept
+    /** fire (note, velocity, gateBeats), ghost (note, velocity) on steps that stay silent. Rhythm follows song position; the note order follows the phrase. */
+    template <typename Fn, typename Gh>
+    void tick (const SmoothedParameters& p, const HeldNotes& held, double b0, double b1, Fn&& fire, Gh&& ghost) noexcept
     {
         if (held.count == 0) { restart(); subLeft = 0; return; }
         const double len = divisionBeats (p.asInt (P::arpRate));
@@ -48,8 +48,8 @@ public:
         {
             subLeft = 0;
             const int cycle = std::clamp (p.asInt (P::arpLength), 1, 16);
-            if (! euclid (g, p.asInt (P::arpPulses), cycle, p.asInt (P::arpRotate))) return;
-            if (const float c = p[P::arpChance]; c < 0.999f && hash01 ((std::uint32_t) g, 71) >= c) return;
+            if (! euclid (g, p.asInt (P::arpPulses), cycle, p.asInt (P::arpRotate))) { ghost (held.n[(size_t) ((unsigned) g % (unsigned) held.count)].note, held.n[0].vel); return; }
+            if (const float c = p[P::arpChance]; c < 0.999f && hash01 ((std::uint32_t) g, 71) >= c) { ghost (held.n[(size_t) ((unsigned) g % (unsigned) held.count)].note, held.n[0].vel); return; }
             seed = (std::uint32_t) g;
             advance (p, held);
             const float vel = ((((g % cycle) + cycle) % cycle) % 4 == 0) ? 1.0f : 1.0f - 0.55f * p[P::arpAccent];

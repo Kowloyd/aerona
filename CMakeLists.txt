@@ -6,7 +6,7 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
 endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS")
 
-project(AERONA VERSION 1.2.0 LANGUAGES C CXX)
+project(AERONA VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,9 +29,8 @@ add_library(aerona_core STATIC
     Source/Engines/Morph/MorphEngine.cpp
     Source/Engines/Reed/ReedEngine.cpp
     Source/Presets/FactoryPresets.cpp
-    Source/Presets/Randomizer.cpp
-    ThirdParty/Monolith/src/SuperSawEngine.cpp)
-target_include_directories(aerona_core PUBLIC Source ThirdParty/Monolith/include)
+    Source/Presets/Randomizer.cpp)
+target_include_directories(aerona_core PUBLIC Source)
 set_target_properties(aerona_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(MSVC)
     target_compile_options(aerona_core PRIVATE /W4 /wd4244 /wd4305 /wd4456 /wd4457 /O2 /utf-8 /bigobj)

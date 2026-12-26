@@ -17,7 +17,7 @@ struct VoiceContext
 {
     std::array<ReedSettings, 3> reeds; const Tuning* tuning = nullptr; AirPressure::Settings press; AirNoise::Frame noise; ProceduralSettings proc;
     Envelope::Settings env1 {}, env2 {}; const ModulationMatrix* matrix = nullptr; SourceArray sources {};
-    BellowsController::State bellows; float flow = 0, turb = 0, pitchOffset = 0, glideTime = 0, velSens = .35f, sr = 48000, dynHarm = .3f, contrast = .3f, unpitched = 0, breed = 0, swarm = 0, evolve = 0, machine = 0, stepPos = 0, loose = .35f, half = 0, fall = 0, cipher = 0, over = 0, overPos = 0; int step = 0, players = 1; const float* cross = nullptr;
+    BellowsController::State bellows; float flow = 0, turb = 0, pitchOffset = 0, glideTime = 0, velSens = .35f, sr = 48000, dynHarm = .3f, contrast = .3f, unpitched = 0, life = 0, swarm = 0, evolve = 0, machine = 0, stepPos = 0, loose = .35f, half = 0, fall = 0, cipher = 0, over = 0, overPos = 0; int step = 0, players = 1;
     bool airOn = true, reedOn = true, procOn = false;
 };
 
@@ -104,7 +104,7 @@ public:
             const float shut = closing ? 0.0f : 1.0f;                                       // pallet closes on release
             fallNow += ((closing ? c.fall : 0.0f) - fallNow) * std::min (1.0f, dt * 14.0f);
             const float seat = std::clamp (((float) note - 64.0f) / 60.0f, -.5f, .5f);      // where the key sits on the instrument
-            ReedVoice::Mods rm { clamp01 (c.half + m % Dst::HalfKey), fallNow, clamp01 (c.overPos + m % Dst::OverPos), clamp01 (c.over + m % Dst::OverAmt), seat, m % Dst::ReedChar, m % Dst::Richness + c.dynHarm * (0.7f * (p - 0.7f) + 0.35f * (velocity - 0.7f)) + 0.45f * e3[0], m % Dst::Detune + 0.5f * sw, m % Dst::OddEven + 0.9f * e3[1], m % Dst::Beating, m % Dst::Instability, clamp01 (c.breed + m % Dst::Breed), c.cross };
+            ReedVoice::Mods rm { clamp01 (c.half + m % Dst::HalfKey), fallNow, clamp01 (c.overPos + m % Dst::OverPos), clamp01 (c.over + m % Dst::OverAmt), seat, m % Dst::ReedChar, m % Dst::Richness + c.dynHarm * (0.7f * (p - 0.7f) + 0.35f * (velocity - 0.7f)) + 0.45f * e3[0], m % Dst::Detune + 0.5f * sw, m % Dst::OddEven + 0.9f * e3[1], m % Dst::Beating, m % Dst::Instability, c.life };
             const float open = shut * (1.0f - 0.55f * rm.halfKey);
             const float share = 1.0f / std::sqrt ((float) c.players);
             for (int i = 0; i < kPlayers; ++i)

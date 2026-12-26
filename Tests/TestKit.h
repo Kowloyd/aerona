@@ -69,5 +69,5 @@ inline float centroid (const std::vector<float>& x, double sr, size_t from, size
     double a = 0, b = 0; for (double f = 60; f < std::min (15000.0, sr * .45); f *= 1.03) { const double m = tone (x, sr, f, from, n); a += m * f; b += m; } return (float) (a / std::max (1e-12, b));
 }
 /** Neutral, dry patch so tests see the engine and not the ambience. */
-inline void dry (Rig& r) { r.set ("rvOn", 0); r.set ("meOn", 0); r.set ("rdPitchVar", 0); r.set ("rdMech", 0); r.set ("rdAge", 0); r.set ("arVar", 0); r.set ("blInst", 0); r.set ("blNoise", 0); r.set ("afTurb", 0); }
+inline void dry (Rig& r) { r.set ("rvOn", 0); r.set ("meOn", 0); r.set ("rdPitchVar", 0); r.set ("rdMech", 0); r.set ("rdLife", 0); r.set ("bdMove", 0); r.set ("rdAge", 0); r.set ("arVar", 0); r.set ("blInst", 0); r.set ("blNoise", 0); r.set ("afTurb", 0); }
 } // namespace testkit

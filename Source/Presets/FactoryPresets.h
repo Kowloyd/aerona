@@ -7,7 +7,7 @@ namespace aerona
 {
 struct FactoryPreset { const char* name; const char* category; const char* values; };
 
-inline constexpr const char* kPresetCategories[] = { "Extended Accordion", "Traditional Accordion", "Concert Accordion", "Musette & Folk", "Cinematic", "Ambient & Textures", "Experimental", "Hybrid Synth" };
+inline constexpr const char* kPresetCategories[] = { "Textures", "Cinematic", "Mechanics & Bellows", "Rhythm", "Extended", "Accordions" };
 
 std::span<const FactoryPreset> factoryPresets();
 std::span<const FactoryPreset> factoryPerformances();

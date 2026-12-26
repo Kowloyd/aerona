@@ -12,8 +12,8 @@ int main()
     check (d[P::reg].clampValue (NAN) == d[P::reg].def, "NaN is rejected");
 
     section ("factory content");
-    check (factoryPresets().size() == 240, "240 presets"); const int want[] = { 40, 35, 25, 25, 30, 30, 35, 20 };
-    for (int c = 0; c < 8; ++c) { int n = 0; for (auto& p : factoryPresets()) n += std::string (p.category) == kPresetCategories[c]; check (n == want[c], std::string (kPresetCategories[c]) + " count " + std::to_string (n)); }
+    check (factoryPresets().size() == 72, "72 presets"); const int want[] = { 12, 12, 12, 12, 12, 12 };
+    for (int c = 0; c < 6; ++c) { int n = 0; for (auto& p : factoryPresets()) n += std::string (p.category) == kPresetCategories[c]; check (n == want[c], std::string (kPresetCategories[c]) + " count " + std::to_string (n)); }
     std::set<std::string> names; std::vector<ParamArray> all;
     for (auto& p : factoryPresets()) { check (names.insert (p.name).second, std::string ("unique name ") + p.name); auto a = ParameterManager::defaults(); check (parsePresetValues (p.values, a), std::string ("parses ") + p.name); all.push_back (a); for (int i = 0; i < P::kCount; ++i) if (isSessionParameter (i) && i != P::maxVoices) check (a[(size_t) i] == d[(size_t) i].def, std::string ("no session settings in ") + p.name); }
     check (factoryPerformances().size() == 24, "24 performance configurations");

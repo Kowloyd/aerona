@@ -30,7 +30,7 @@ static void modulation()
     auto render = [] (int s, int d, float amt)
     {
         Rig r; dry (r); r.set ("morphOn", 1); r.set ("spOn", 1); r.set ("routing", 1); r.set ("moA", 2); r.set ("moB", 3); r.set ("moPos", .4f); r.set ("flOn", 1); r.set ("flCut", 1500); r.set ("saOn", 1); r.set ("chOn", 1); r.set ("dlOn", 1); r.set ("dlTime", .12f); r.set ("rvOn", 1); r.set ("meOn", 1); r.set ("reg", 3); r.set ("anLevel", .5f);
-        r.set ("acOver", .3f); r.set ("riOn", 1); r.set ("riMix", .5f); r.set ("riFold", .1f); r.set ("riRepDiv", 11); r.set ("rdDirt", 1); r.set ("dtFuzz", .1f); r.set ("sawOn", 1); r.set ("sawLevel", -12);
+        r.set ("acOver", .3f); r.set ("riRepDiv", 11); r.set ("meDens", 1);
         r.set ("seqOn", 1); r.set ("seqOut", 1); for (int i = 1; i <= 16; ++i) r.set ("st" + std::to_string (i) + "_mod", i % 2 ? 1.0f : .3f);
         r.p[(size_t) P::slotP (0, 0)] = (float) s; r.p[(size_t) P::slotP (0, 1)] = (float) d; r.p[(size_t) P::slotP (0, 2)] = amt;
         r.cc (1, .8f); r.cc (11, .7f); r.cc (2, .9f); r.queue.push_back ({ 0, MidiEvent::ChannelPressure, 0, .8f }); r.on (50, .9f); r.on (57, .9f); r.run (1); return r.L;

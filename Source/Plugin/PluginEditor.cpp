@@ -3,12 +3,12 @@
 struct AeronaCanvas::Tabs final : juce::Component
 {
     AeronaCanvas& c; int hover = -1; explicit Tabs (AeronaCanvas& o) : c (o) { setTitle ("Pages"); }
-    static constexpr const char* names[N] = { "Main", "Reed", "Air", "Morph", "Extended", "Performance", "Modulation", "Sequencer", "Effects", "Presets" };
+    static constexpr const char* names[N] = { "Main", "Reed", "Air", "Bellows", "Mechanics", "Morph", "Extended", "Perform", "Modulate", "Rhythm", "Effects", "Presets" };
     juce::Rectangle<float> tab (int i) const { const float w = (float) (getWidth() - 28) / N; return { 14 + w * (float) i, 0, w, (float) getHeight() }; }
     void paint (juce::Graphics& g) override
     {
-        static const juce::Colour k[N] = { theme::candle, theme::reed, theme::air, theme::morph, theme::reed, theme::perf, theme::perf, theme::morph, theme::air, theme::candle };
-        for (int i = 0; i < N; ++i) { const auto r = tab (i).reduced (3, 0); const bool on = c.page == i; const auto p = theme::arch (r.withTrimmedTop (on ? 0.0f : 5.0f).withHeight (r.getHeight() + 12), 15); g.setColour (on ? theme::slab : theme::night.withAlpha (.75f)); g.fillPath (p); g.setColour (on ? k[i].brighter (.2f) : i == hover ? theme::ironHi : theme::iron); g.strokePath (p, juce::PathStrokeType (on ? 2.0f : 1.0f)); g.setFont (theme::gothic (24)); g.setColour (on ? theme::bone : i == hover ? theme::bone.withAlpha (.9f) : theme::silver); g.drawText (names[i], r.withTrimmedTop (10), juce::Justification::centred); }
+        static const juce::Colour k[N] = { theme::candle, theme::reed, theme::air, theme::reed, theme::perf, theme::morph, theme::reed, theme::perf, theme::air, theme::morph, theme::air, theme::candle };
+        for (int i = 0; i < N; ++i) { const auto r = tab (i).reduced (3, 0); const bool on = c.page == i; const auto p = theme::arch (r.withTrimmedTop (on ? 0.0f : 5.0f).withHeight (r.getHeight() + 12), 15); g.setColour (on ? theme::slab : theme::night.withAlpha (.75f)); g.fillPath (p); g.setColour (on ? k[i].brighter (.2f) : i == hover ? theme::ironHi : theme::iron); g.strokePath (p, juce::PathStrokeType (on ? 2.0f : 1.0f)); g.setFont (theme::gothic (22)); g.setColour (on ? theme::bone : i == hover ? theme::bone.withAlpha (.9f) : theme::silver); g.drawText (names[i], r.withTrimmedTop (10), juce::Justification::centred); }
     }
     void mouseMove (const juce::MouseEvent& e) override { hover = juce::jlimit (0, N - 1, (int) ((e.position.x - 14) / tab (0).getWidth())); repaint(); }
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
@@ -46,7 +46,7 @@ void AeronaCanvas::showPage (int i)
     auto& s = pages[(size_t) i];
     if (s == nullptr)
     {
-        switch (i) { case 0: s = std::make_unique<MainView> (ctx); break; case 1: s = std::make_unique<ReedView> (ctx); break; case 2: s = std::make_unique<AirView> (ctx); break; case 3: s = std::make_unique<MorphView> (ctx); break; case 4: s = std::make_unique<RiftView> (ctx); break; case 5: s = std::make_unique<PerformanceView> (ctx); break; case 6: s = std::make_unique<ModulationView> (ctx); break; case 7: s = std::make_unique<SequencerView> (ctx); break; case 8: s = std::make_unique<EffectsView> (ctx); break; default: s = std::make_unique<PresetView> (ctx); break; }
+        switch (i) { case 0: s = std::make_unique<MainView> (ctx); break; case 1: s = std::make_unique<ReedView> (ctx); break; case 2: s = std::make_unique<AirView> (ctx); break; case 3: s = std::make_unique<BellowsPage> (ctx); break; case 4: s = std::make_unique<MechanicsView> (ctx); break; case 5: s = std::make_unique<MorphView> (ctx); break; case 6: s = std::make_unique<RiftView> (ctx); break; case 7: s = std::make_unique<PerformanceView> (ctx); break; case 8: s = std::make_unique<ModulationView> (ctx); break; case 9: s = std::make_unique<SequencerView> (ctx); break; case 10: s = std::make_unique<EffectsView> (ctx); break; default: s = std::make_unique<PresetView> (ctx); break; }
         addChildComponent (*s); s->setBounds (0, 98, W, 656);
     }
     if (page >= 0) pages[(size_t) page]->setVisible (false);

@@ -31,9 +31,10 @@ struct MorphView final : Page
         s[0] = &put<Section> ("Morph Engine", M, 6, V { { moSource, "Source" }, { moA, "Slot A" }, { moB, "Slot B" }, { moPos, "Position" }, { moRate, "Rate" }, { moCurve, "Curve" }, { moDepth, "Depth" }, { moRand, "Random" }, { morphMix, "Mix" }, { moModSrc, "Mod Source", 3 }, { moMod, "Mod Amount", 2 } }, morphOn);
         s[1] = &put<Section> ("Granular", M, 5, V { { grSize, "Size" }, { grDens, "Density" }, { grPos, "Position" }, { grScat, "Scatter" }, { grPitch, "Pitch" }, { grRand, "Pitch Rand" }, { grFeed, "Feedback" }, { grSpread, "Spread" }, { grWin, "Window" } }, grOn);
         s[2] = &put<Section> ("Spectral", M, 4, V { { spShift, "Harm Shift" }, { spFreq, "Freq Shift" }, { spBlur, "Blur" }, { spMotion, "Motion" }, { spReso, "Partial Res" }, { spDens, "Density" }, { spFreeze, "Freeze" } }, spOn);
+        s[4] = &put<Section> ("Routing", theme::silver, 4, V { { routing, "Mode", 4 }, { hybReedAir, "Reed > Air" }, { hybReedMorph, "Reed > Mor" }, { hybAirMorph, "Air > Mor" }, { morphMix, "Morph Mix" } });
         s[3] = &put<Section> ("Procedural Generators", M, 8, V { { pgMetal, "Metallic" }, { pgIrreg, "Irregular" }, { pgReso, "Resonance" }, { pgOrganic, "Organic" }, { pgReed, "Synth Reed" }, { pgNonlin, "Nonlinear" }, { pgChar, "Character" }, { pgMotion, "Motion" } });
     }
-    void resized() override { glass->setBounds (14, 4, 506, 274); s[0]->setBounds (528, 4, 608, 274); s[1]->setBounds (14, 286, 560, 218); s[2]->setBounds (582, 286, 554, 218); s[3]->setBounds (14, 512, 1122, 140); }
+    void resized() override { glass->setBounds (14, 4, 506, 274); s[0]->setBounds (528, 4, 608, 274); s[1]->setBounds (14, 286, 560, 218); s[2]->setBounds (582, 286, 554, 218); s[3]->setBounds (14, 512, 740, 140); s[4]->setBounds (762, 484, 374, 168); s[2]->setBounds (582, 286, 554, 190); s[1]->setBounds (14, 286, 560, 218); }
     void tick() override { glass->tick(); }
-    MorphGlass* glass; Section* s[4];
+    MorphGlass* glass; Section* s[5];
 };

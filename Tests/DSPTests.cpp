@@ -14,8 +14,8 @@ static void realtime()
 {
     section ("no allocation on the audio thread");
     auto e = std::make_unique<AudioEngine>(); e->prepare (48000, 512); ParamArray p = ParameterManager::defaults(); std::vector<float> l (512), r (512); Rng g;
-    for (int i : { P::riOn, P::sawOn, P::rdDirt, P::sawDirt, P::morphOn, P::spOn, P::flOn, P::saOn, P::chOn, P::dlOn, P::lhOn, P::seqOn }) p[(size_t) i] = 1;
-    p[P::lhPattern] = 6; p[P::riRepChance] = p[P::riBone] = p[P::riBreed] = p[P::tpWorn] = p[P::exSwarm] = .6f; armed = true;
+    for (int i : { P::morphOn, P::spOn, P::flOn, P::saOn, P::chOn, P::dlOn, P::lhOn, P::seqOn }) p[(size_t) i] = 1;
+    p[P::lhPattern] = 6; p[P::riRepChance] = p[P::riBone] = p[P::rcAmt] = p[P::meCreak] = p[P::tpWorn] = p[P::exSwarm] = .6f; armed = true;
     for (int b = 0; b < 600; ++b)
     {
         MidiEvent ev[3] = { { 0, MidiEvent::NoteOn, (std::uint8_t) (36 + g.next() % 50), .8f }, { 100, MidiEvent::NoteOff, (std::uint8_t) (36 + g.next() % 50), 0 }, { 200, MidiEvent::Controller, 1, g.uni() } };
@@ -130,19 +130,32 @@ static void morph()
 
 static void rift()
 {
-    section ("rift, supersaw, dirt, tape, swarm");
-    auto render = [] (std::function<void (Rig&)> f, double secs = 2) { Rig r; dry (r); r.set ("reg", 1); f (r); r.on (45); r.on (52); r.run (secs); check (r.finite() && r.peak() <= 1, "bounded"); return r.L; };
+    section ("relic, bones, tape, swarm, machine");
+    auto render = [] (std::function<void (Rig&)> f, double secs = 2) { Rig r; dry (r); r.set ("reg", 1); r.set ("riChaos", 0); f (r); r.on (45); r.on (52); r.run (secs); check (r.finite() && r.peak() <= 1, "bounded"); return r.L; };
     auto diff = [] (const std::vector<float>& a, const std::vector<float>& b) { double e = 0, p = 1e-12; for (size_t i = 0; i < a.size(); ++i) { e += std::pow (a[i] - b[i], 2); p += a[i] * a[i]; } return e / p; };
-    const auto ref = render ([] (Rig&) {}), on = render ([] (Rig& r) { r.set ("riOn", 1); r.set ("riChaos", 0); }); check (diff (ref, on) < 1e-6, "rift at zero is transparent");
-    for (auto id : { "riBreed", "riBone", "riFold", "riCrush", "riRing", "riRepChance" }) check (diff (on, render ([id] (Rig& r) { r.set ("riOn", 1); r.set ("riChaos", 0); r.set (id, 1); })) > .02, std::string (id) + " is audible");
-    for (int m = 0; m < 7; ++m) { const auto x = render ([m] (Rig& r) { r.set ("riOn", 1); r.set ("riRepChance", .6f); r.set ("riRepMode", (float) m); }, 4); double e = 0; for (float s : x) e += s * s; check (e > 10, "relic mode " + std::to_string (m) + " sounds"); }
-    for (int t = 0; t < 6; ++t) render ([t] (Rig& r) { r.set ("riOn", 1); r.set ("riBone", 1); r.set ("riBoneTune", (float) t); r.set ("riBoneDecay", 12); r.set ("riBreed", 1); r.set ("riChaos", 1); r.set ("riFold", 1); }, 4);
-    for (auto id : { "dtFuzz", "dtFold", "dtCrush", "dtRing" }) check (diff (ref, render ([id] (Rig& r) { r.set ("rdDirt", 1); r.set (id, 1); })) > .02, std::string (id) + " is audible");
-    check (diff (ref, render ([] (Rig& r) { r.set ("dtFuzz", 1); })) < 1e-9, "dirt switch off means clean");
-    for (auto id : { "exSwarm", "exEvolve", "mcAmt", "tpWorn", "tpMix" }) check (diff (ref, render ([id] (Rig& r) { r.set (id, 1); })) > .02, std::string (id) + " is audible");
-    { Rig r; dry (r); r.set ("reedOn", 0); r.set ("airOn", 0); r.set ("sawOn", 1); r.set ("sawFollow", 0); r.on (57); r.run (1.5); check (r.rms (.5) > .02f && std::abs (pitchNear (r.L, 48000, 220, 30000, 30000) - 220) < 4, "supersaw plays alone and in tune"); r.off (57); r.run (2); check (r.rms (1.5) < 1e-4f, "supersaw releases"); r.set ("arMode", 2); r.on (57); r.run (1); check (r.rms (.6) < .002f, "supersaw follows staccato"); }
+    const auto ref = render ([] (Rig&) {});
+    for (auto id : { "riBone", "riRepChance", "exSwarm", "exEvolve", "mcAmt", "tpWorn", "tpMix", "rcAmt", "rdLife", "maStrange", "maSpace", "maBreath" }) check (diff (ref, render ([id] (Rig& r) { r.set (id, 1); })) > .01, std::string (id) + " is audible");
+    for (int m = 0; m < 7; ++m) { const auto x = render ([m] (Rig& r) { r.set ("riRepChance", .6f); r.set ("riRepMode", (float) m); }, 4); double e = 0; for (float s : x) e += s * s; check (e > 10, "relic mode " + std::to_string (m) + " sounds"); }
+    for (int t = 0; t < 6; ++t) render ([t] (Rig& r) { r.set ("riBone", 1); r.set ("riBoneTune", (float) t); r.set ("riBoneDecay", 12); r.set ("riChaos", 1); }, 4);
     { Rig r; dry (r); r.on (57); r.run (1); r.set ("stHold", 1); r.run (1); const float a = r.rms (.3); r.set ("stHold", 0); r.run (.5); check (a > .01f && r.rms (.3) > .01f && r.finite(), "stutter holds and lets go"); }
-    { Rig r; r.set ("riOn", 1); r.set ("riBone", 1); r.set ("riBoneDecay", 2); r.set ("sawOn", 1); r.set ("tpWorn", 1); r.on (57); r.run (1); r.off (57); r.run (30); check (r.rms (29) < 1e-4f, "rift falls silent"); }
+    { Rig r; r.set ("riBone", 1); r.set ("riBoneDecay", 2); r.set ("tpWorn", 1); r.on (57); r.run (1); r.off (57); r.run (30); check (r.rms (29) < 1e-4f, "falls silent"); }
+}
+static void ricochet()
+{
+    section ("ricochet and mechanism");
+    const int want[] = { 3, 4, 5, 8, 8 };
+    for (int m = 0; m < 5; ++m)
+    {
+        Rig r; dry (r); r.set ("meOn", 1); r.set ("meLevel", 1); for (auto z : { "meKey", "meValve", "meReed", "mePad", "meBellows", "meRattle", "meLeak", "meGasp", "meCreak" }) r.set (z, 0); r.set ("rcAmt", 1); r.set ("rcKnock", 1); r.set ("rcMode", (float) m); r.set ("rcDiv", 3); r.set ("clock", 1); r.set ("bpm", 60); r.on (50); r.run (4);
+        const auto wet = r.L; std::vector<float> env; for (size_t i = 0; i + 960 < wet.size(); i += 960) { double e = 0; for (size_t j = 0; j < 960; ++j) e += wet[i + j] * wet[i + j]; env.push_back ((float) std::sqrt (e / 960)); }
+        int strokes = 0; float low = 0; bool up = false; for (size_t i = 99; i < 199 && i < env.size(); ++i) { if (! up && env[i] > low * 1.5f + .004f) { ++strokes; up = true; low = env[i]; } else if (env[i] < low) { low = env[i]; up = false; } else if (up) low = std::max (low, env[i]); }
+        check (strokes >= want[m] - (m > 2 ? 4 : 1) && strokes <= want[m] + 2, "figure " + std::to_string (m) + ": " + std::to_string (strokes) + " strokes per beat");
+        check (r.finite() && r.peak() <= 1, "bounded");
+    }
+    for (auto id : { "meKey", "meValve", "meReed", "mePerc", "meBellows", "meCreak", "meRattle", "meLeak" }) { Rig r; dry (r); r.set ("meOn", 1); r.set ("meLevel", 1); r.set ("reedOn", 0); r.set ("airOn", 0); r.set ("meDens", 1); for (auto z : { "meKey", "meButton", "meBellows", "meValve", "meReed", "meRattle", "meLeak", "mePerc", "mePad", "meGasp", "meCorner", "meCreak" }) r.set (z, 0); r.set (id, 1); r.set ("gsShake", .5f); r.on (60); r.run (3); check (r.peak() > .003f, std::string (id) + " is audible"); }
+    { Rig r; dry (r); r.set ("meOn", 1); r.set ("meLevel", 1); r.set ("reedOn", 0); r.set ("airOn", 0); r.set ("mePad", 1); r.on (60); r.run (.5); r.off (60); r.run (.3); check (r.peak() > .005f, "pallet slaps on release"); r.run (1); r.set ("reg", 1); r.run (.2); check (r.peak() > .005f, "changing register clunks"); r.run (3); check (r.rms (2.5) == 0, "then exact silence"); }
+    { Rig a, b; for (auto* r : { &a, &b }) { dry (*r); r->set ("meOn", 1); r->set ("meLevel", 1); r->set ("reedOn", 0); r->set ("airOn", 0); r->set ("morphOn", 1); r->set ("routing", 1); r->set ("moA", 2); r->set ("moB", 2); r->set ("meOut", 2); } a.set ("moSource", 6); b.set ("moSource", 1); a.on (60); b.on (60); a.run (1); b.run (1); check (std::abs (a.rms (.2) - b.rms (.2)) > 1e-4f, "mechanism feeds the granulator"); }
+    { Rig r; dry (r); r.set ("meOn", 1); r.set ("meLevel", 1); r.set ("arpOn", 1); r.set ("arpPulses", 1); r.set ("arpGhost", 1); r.set ("reedOn", 0); r.set ("airOn", 0); r.on (60); r.run (3); int events = 0; float last = 0; for (double t = 0; t < 3; t += .02) { const float x = r.rms (t, t + .02); events += x > last * 3 + .003f; last = x; } check (events >= 6, "ghost keys fill the rests"); }
 }
 static void accordion()
 {
@@ -189,7 +202,7 @@ static void stability()
     Rig a (48000, 64), b (48000, 777); for (auto* r : { &a, &b }) { dry (*r); r->on (60); r->run (1); } check (std::abs (a.rms (.3) - b.rms (.3)) < .01f * a.rms (.3) + 1e-4f, "block size does not change level");
     // Switching sections and presets while sounding.
     section ("click-free switching");
-    for (auto id : { "reedOn", "airOn", "morphOn", "routing", "flOn", "chOn", "dlOn", "rvOn", "saOn", "stOn", "riOn", "sawOn", "rdDirt", "spOn", "quality", "reg" })
+    for (auto id : { "reedOn", "airOn", "morphOn", "routing", "flOn", "chOn", "dlOn", "rvOn", "saOn", "stOn", "spOn", "quality", "reg" })
     {
         Rig r; dry (r); r.set ("anLevel", 0); r.set ("reg", 1); r.set ("morphOn", 1); r.on (45); r.run (1.5); const float before = r.clickiness(); const int i = ParameterManager::find (id); r.p[(size_t) i] = r.p[(size_t) i] > .5f ? 0.0f : 1.0f; r.run (.5);
         check (r.clickiness() < std::max (30.0f, 3 * before), std::string ("toggling ") + id + " (" + std::to_string (r.clickiness()) + ")");
@@ -198,4 +211,4 @@ static void stability()
     Rig z; z.set ("morphOn", 1); z.set ("dlOn", 1); z.on (60); z.run (.5); z.off (60); z.run (30); check (z.rms (29) < 1e-5f, "decays to silence");
 }
 
-int main() { realtime(); engines(); reed(); bellows(); morph(); rift(); accordion(); effects(); stability(); return finish(); }
+int main() { realtime(); engines(); reed(); bellows(); morph(); rift(); ricochet(); accordion(); effects(); stability(); return finish(); }

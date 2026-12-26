@@ -18,7 +18,7 @@ Formati: VST3 i Standalone (Windows, macOS, Linux) i AU (macOS).
 2. Otvorite **Actions**, izaberite **Build AERONA**, pa **Run workflow** i sistem (ili *all*).
 3. Kad se završi, preuzmite `AERONA-Windows`, `AERONA-macOS` ili `AERONA-Linux`.
 
-Build se ne pokreće sam na push, samo ručno, kao u TROMBOZI i VINOVALOZI.
+Build se ne pokreće sam na push, samo ručno.
 
 ## Izgradnja na svom računaru
 
@@ -60,27 +60,28 @@ Kopirajte cijeli `AERONA.vst3` (to je folder) i ponovo skenirajte plugine. Nepot
 - Desni klik na kontrolu: MIDI learn, zaključavanje prije Random-a ili povratak na početnu vrijednost.
 - Korisnički preseti: `%APPDATA%\AERONA\Presets`, `~/Library/Audio/Presets/AERONA`, `~/.config/AERONA/Presets`.
 
-## Strana Extended: eksperiment sa samom harmonikom
+## Šta je drugačije od običnog sinta
 
-| Kontrola | Šta radi |
+Zvuk prave jezičci, vazduh, mijeh, drvo i mehanika. Nema supersaw sloja, a nijedan preset ne koristi distorziju (*Saturation* na strani Effects je isključen).
+
+| Strana | Najvažnije |
 |---|---|
-| Body, Size | Tijelo instrumenta: Treble, Cassotto, Bayan, Bandoneon, Harmonium, Concertina, Tin Box |
-| Players, Loose | Do četiri harmonikaša po noti; svako ima svoj mijeh, štim i osjećaj za takt |
-| Half Key | Poluzatvoren ventil: ton pada i do blizu polustepena i potamni |
-| Key Fall, Scoop | Pad tona pri puštanju i proklizavanje na početku |
-| Stuck | Jezičak se zaglavi i nastavi da zvuči poslije puštanja |
-| Overtones, Sweep | Uska rezonanca klizi preko alikvota, kao grleno pjevanje |
-| Gasp, Air Only | Dah mijeha pri promjeni smjera; samo vazduh bez tona |
-| Swarm, Evolve | Glasovi lutaju oko note; boja se sporo mijenja |
-| Machine, Drone | Ukršteni ritmovi mijeha u tempu; tasteri koji ostaju da zvuče |
-| Bones, Relic, Tape | Rezonatori, lomljenje zvuka u tempu, traka unazad i na pola brzine |
+| Main | Četiri makroa: **Breath**, **Mechanism**, **Strange**, **Space**. Na nuli je preset tačno kako je sačuvan |
+| Bellows | **Ricochet**: Triple, Quadruple, Quintuple, Falling (lopta koja odskače), Rising, Changing. Prati tempo; svaki udarac mijenja smjer mijeha i kuca uglovima (*Knock*) |
+| Mechanics | Tasteri, poluge, ventili, jastučići, škripa, nabori, uglovi, dah, klopotanje, registar, udarac po kutiji. *Pitch* i *Key Track* ih štimuju, *Send* šalje u odjek, a *Granulate the Mechanism* pravi teksture od njih |
+| Extended | Half Key, Key Fall, Scoop, Stuck Reeds, Overtones, do četiri harmonikaša (*Players*), Swarm, Evolve, Bones, Relic, Tape |
+| Perform | Artikulacije, promjena registara, musette, lijeva ruka, akordi, štimovanje |
 
-*Supersaw*, *Dirt* i *Rift* su na istoj strani, ali su isključeni i **nijedan fabrički preset ih ne koristi za distorziju**. *Bones* i *Relic* traže da je *Rift* uključen.
+Za teksturu od same mehanike: Morph uključen, *Source* = **Mechanics**, *Routing* = **Parallel**.
+
+## Preseti
+
+72 preseta, po 12 u grupi: Textures, Cinematic, Mechanics & Bellows, Rhythm, Extended, Accordions. Uz njih 24 izvođačke konfiguracije.
 
 ## Arpeđator
 
 Prati poziciju pjesme: svaki korak zvuči tačno jednom, bez obzira na veličinu bafera. Akord odsviran malo poslije takta još dobija svoj prvi korak.
-Ima devet režima, euklidske ritmove (*Pulses* / *Cycle* / *Rotate*), *Chance*, *Ratchet*, *Mutate*, *Accent* i *Latch*.
+Ima devet režima, euklidske ritmove (*Pulses* / *Cycle* / *Rotate*), *Chance*, *Ratchet*, *Mutate*, *Accent* i *Latch*. *Ghosts* na pauzama svira samo tastere i ventile, a *Strokes* okreće mijeh na note.
 Sa *Clock: Host* tempo daje DAW; u Standalone verziji važi *Tempo* sa iste strane.
 
 ## Testovi
@@ -91,10 +92,10 @@ Sa *Clock: Host* tempo daje DAW; u Standalone verziji važi *Tempo* sa iste stra
 |---|---|
 | DSPTests | tri engine-a, sva rutiranja, štimovanje, aliasing, mijeh, granular, spektar, efekti, 44.1–192 kHz, klikovi, NaN, zabrana alokacije u audio niti |
 | VoiceTests | alokacija i krađa glasova, sustain, mono/unison/glide, svi izvori i odredišta modulacije, arp, sekvencer, lijeva ruka, artikulacije, mehanika, sinhronizacija sa domaćinom |
-| ParameterTests | tabela parametara, svih 240 preseta, 24 izvođačke konfiguracije, Random |
+| ParameterTests | tabela parametara, sva 72 preseta, 24 izvođačke konfiguracije, Random |
 | PresetTests | stanje projekta, format preseta, kompatibilnost, latencija |
 | HostTests | gotov VST3 u minimalnom domaćinu |
-| GuiSnapshots | slike svih deset strana i provjera rasporeda |
+| GuiSnapshots | slike svih dvanaest strana i provjera rasporeda |
 
 ## Licence
 

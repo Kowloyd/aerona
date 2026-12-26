@@ -1,5 +1,7 @@
 #pragma once
 #include "../GUI/AirView.h"
+#include "../GUI/BellowsPage.h"
+#include "../GUI/MechanicsView.h"
 #include "../GUI/EffectsView.h"
 #include "../GUI/MainView.h"
 #include "../GUI/ModulationView.h"
@@ -14,7 +16,7 @@
 class AeronaCanvas final : public juce::Component, private juce::Timer, private juce::ChangeListener
 {
 public:
-    static constexpr int W = 1150, H = 780, N = 10;
+    static constexpr int W = 1150, H = 780, N = 12;
     explicit AeronaCanvas (AeronaProcessor&);
     ~AeronaCanvas() override;
     void paint (juce::Graphics&) override;

@@ -4,7 +4,7 @@
 #include "DSPUtilities.h"
 
 #define AERONA_SRC   "None|LFO 1|LFO 2|Envelope 1|Envelope 2|Velocity|Aftertouch|Mod Wheel|Bellows Pressure|Bellows Flow|Expression|Breath|Sequencer|Random|Key Track|Chaos X|Chaos Y"
-#define AERONA_DST   "None|Reed Character|Harmonic Richness|Detune|Air Pressure|Airflow|Air Noise|Grain Density|Grain Size|Grain Position|Spectral Motion|Frequency Shift|Morph Position|Filter Cutoff|Filter Resonance|Saturation Drive|Chorus Mix|Delay Mix|Delay Feedback|Reverb Mix|Stereo Width|Pitch|Odd/Even|Reed Level|Air Level|Morph Level|Bellows Shake|Bellows Vibrato|Bellows Pulse|Beating|Mechanical Level|Unpitched Air|Reed Instability|Rift Mix|Breed|Bones|Fold|Ring|Repeater Chance|Swarm|Evolve|Machine|Fuzz|Worn Tape|Saw Level|Half Key|Overtone Sweep|Overtone Amount|Body Size"
+#define AERONA_DST   "None|Reed Character|Harmonic Richness|Detune|Air Pressure|Airflow|Air Noise|Grain Density|Grain Size|Grain Position|Spectral Motion|Frequency Shift|Morph Position|Filter Cutoff|Filter Resonance|Saturation Drive|Chorus Mix|Delay Mix|Delay Feedback|Reverb Mix|Stereo Width|Pitch|Odd/Even|Reed Level|Air Level|Morph Level|Bellows Shake|Bellows Vibrato|Bellows Pulse|Beating|Mechanical Level|Unpitched Air|Reed Instability|Bones|Repeater Chance|Swarm|Evolve|Machine|Half Key|Overtone Sweep|Overtone Amount|Body Size|Ricochet|Creak"
 #define AERONA_CCD   "Off|Bellows Pressure|Bellows Flow|Bellows Flutter|Master Level|Morph Position|Filter Cutoff|Reverb Mix|Bellows Shake|Bellows Vibrato|Subito Piano|Mechanical Level"
 #define AERONA_DIV   "4/1|2/1|1/1|1/2|1/2T|1/4.|1/4|1/4T|1/8.|1/8|1/8T|1/16|1/16T|1/32"
 #define AERONA_WAVE  "Sine|Triangle|Saw|Reverse Saw|Square|Random|Sample & Hold"
@@ -39,7 +39,7 @@
  C(blDir,"Direction","Push|Pull|Alternate",2,Bellows) C(blCurve,"Movement","Breath|Push-Pull|Swell|Bellow Shake|Sforzando|Crescendo|Diminuendo|Oscillation",0,Bellows) F(blRate,"Move Rate",.02f,8,.25f,.6f,"Hz",Bellows) F(blDepth,"Move Depth",0,1,.6f,0,"",Bellows) F(blLfo,"LFO 1 Amount",-1,1,0,0,"",Bellows) \
  I(cc1num,"CC A Number",0,127,2,Midi) C(cc1dst,"CC A Target",AERONA_CCD,1,Midi) F(cc1amt,"CC A Amount",0,1,1,0,"",Midi) I(cc2num,"CC B Number",0,127,11,Midi) C(cc2dst,"CC B Target",AERONA_CCD,1,Midi) F(cc2amt,"CC B Amount",0,1,1,0,"",Midi) \
  I(cc3num,"CC C Number",0,127,1,Midi) C(cc3dst,"CC C Target",AERONA_CCD,3,Midi) F(cc3amt,"CC C Amount",0,1,.5f,0,"",Midi) I(cc4num,"CC D Number",0,127,74,Midi) C(cc4dst,"CC D Target",AERONA_CCD,6,Midi) F(cc4amt,"CC D Amount",0,1,1,0,"",Midi) \
- C(moSource,"Morph Source","Procedural|Reed|Air|Reed + Air|All Engines|External Input",4,Morph) \
+ C(moSource,"Morph Source","Procedural|Reed|Air|Reed + Air|All Engines|External Input|Mechanics|Reed + Mechanics",4,Morph) \
  B(grOn,"Granular",1,Morph) F(grSize,"Grain Size",5,600,90,80,"ms",Morph) F(grDens,"Grain Density",1,150,28,25,"/s",Morph) F(grPos,"Grain Position",0,1,.15f,0,"",Morph) F(grScat,"Grain Scatter",0,1,.25f,0,"",Morph) F(grPitch,"Grain Pitch",-24,24,0,0,"st",Morph) F(grRand,"Pitch Random",0,12,0,3,"st",Morph) F(grFeed,"Grain Feedback",0,.95f,.2f,0,"",Morph) C(grWin,"Grain Window","Hann|Triangle|Tukey|Percussive|Reverse",0,Morph) F(grSpread,"Grain Spread",0,1,.6f,0,"",Morph) \
  B(spOn,"Spectral",0,Morph) B(spFreeze,"Freeze",0,Morph) F(spShift,"Harmonic Shift",-24,24,0,0,"st",Morph) F(spBlur,"Spectral Blur",0,1,.2f,0,"",Morph) F(spMotion,"Spectral Motion",0,1,.2f,0,"",Morph) F(spReso,"Partial Reson.",0,1,.2f,0,"",Morph) F(spDens,"Spectral Density",0,1,1,0,"",Morph) F(spFreq,"Frequency Shift",-1000,1000,0,0,"Hz",Morph) \
  F(pgMetal,"Metallic Osc",0,1,.5f,0,"",Morph) F(pgIrreg,"Irregular Harm.",0,1,.2f,0,"",Morph) F(pgReso,"Mod. Resonance",0,1,0,0,"",Morph) F(pgOrganic,"Organic Noise",0,1,0,0,"",Morph) F(pgReed,"Synthetic Reed",0,1,0,0,"",Morph) F(pgNonlin,"Nonlinear Gen",0,1,0,0,"",Morph) F(pgChar,"Gen Character",0,1,.4f,0,"",Morph) F(pgMotion,"Gen Motion",0,1,.3f,0,"",Morph) \
@@ -75,16 +75,16 @@
  I(acPlayers,"Players",1,4,1,Perf) F(acLoose,"Looseness",0,1,.35f,0,"",Perf) F(acHalf,"Half Key",0,1,0,0,"",Perf) F(acFall,"Key Fall",0,1,.1f,0,"",Perf) F(acScoop,"Reed Scoop",0,1,.25f,0,"",Perf) \
  F(acCipher,"Stuck Reeds",0,1,0,0,"",Perf) F(acOver,"Overtones",0,1,0,0,"",Perf) F(acOverPos,"Overtone Sweep",0,1,.4f,0,"",Perf) F(meGasp,"Bellows Gasp",0,1,.1f,0,"",Perf) \
  F(exAir,"Unpitched Air",0,1,0,0,"",Perf) F(exInst,"Reed Instability",0,1,0,0,"",Perf) F(exIrreg,"Irregular Osc",0,1,0,0,"",Perf) C(exPrepType,"Preparation","Paper Buzz|Felt Mute|Metal Rods|Loose Pins",0,Perf) F(exPrep,"Prep Amount",0,1,0,0,"",Perf) \
- B(riOn,"Rift",0,Rift) F(riMix,"Rift Mix",0,1,1,0,"",Rift) F(riBreed,"Breed",0,1,0,0,"",Rift) F(riChaos,"Chaos",0,1,.2f,0,"",Rift) F(riChaosRate,"Chaos Rate",.02f,12,.5f,.8f,"Hz",Rift) \
+ F(riChaos,"Chaos",0,1,.2f,0,"",Rift) F(riChaosRate,"Chaos Rate",.02f,12,.5f,.8f,"Hz",Rift) \
  C(riRepMode,"Relic Mode","Stutter|Reverse|Half Speed|Double Speed|Tape Stop|Shuffle|Mutating",6,Rift) C(riRepDiv,"Relic Grid",AERONA_DIV,9,Rift) F(riRepChance,"Relic Chance",0,1,0,0,"",Rift) I(riRepCuts,"Relic Cuts",1,16,4,Rift) \
  F(riBone,"Bones",0,1,0,0,"",Rift) C(riBoneTune,"Bone Tuning","Harmonic|Minor|Bell|Bohlen-Pierce|Primes|Cluster",2,Rift) F(riBoneDecay,"Bone Decay",.05f,12,1.5f,1.5f,"s",Rift) F(riBoneShift,"Bone Shift",-24,24,0,0,"st",Rift) \
- F(riFold,"Fold",0,1,0,0,"",Rift) F(riCrush,"Crush",0,1,0,0,"",Rift) F(riRing,"Ring",0,1,0,0,"",Rift) F(riRingRatio,"Ring Ratio",.1f,9,1.414f,1.5f,"x",Rift) \
- B(sawOn,"Supersaw",0,Rift) F(sawLevel,"Saw Level",-36,12,-4,-10,"dB",Rift) C(sawLayout,"Saw Layout","Classic|Wide|Dense|Asymmetric|Experimental",0,Rift) C(sawMode,"Saw Voices","Poly|Mono|Legato",0,Rift) I(sawOct,"Saw Octave",-2,2,0,Rift) F(sawDens,"Saw Density",1,16,7,0,"",Rift) F(sawDetune,"Saw Detune",0,1,.35f,0,"",Rift) F(sawMix,"Side Saws",0,1,.6f,0,"",Rift) F(sawWidth,"Saw Width",0,1,.8f,0,"",Rift) \
- F(sawSub,"Saw Sub",0,1,0,0,"",Rift) F(sawCut,"Saw Cutoff",0,1,.85f,0,"",Rift) F(sawRes,"Saw Resonance",0,1,.1f,0,"",Rift) F(sawDrive,"Saw Drive",0,1,0,0,"",Rift) F(sawAtt,"Saw Attack",.001f,3,.015f,.2f,"s",Rift) F(sawRel,"Saw Release",.005f,6,.12f,.5f,"s",Rift) F(sawGlide,"Saw Glide",0,1,0,.2f,"s",Rift) F(sawFollow,"Follow Bellows",0,1,.6f,0,"",Rift) \
- B(rdDirt,"Reed Dirt",0,Rift) F(dtFuzz,"Fuzz",0,1,0,0,"",Rift) F(dtFold,"Reed Fold",0,1,0,0,"",Rift) F(dtCrush,"Reed Crush",0,1,0,0,"",Rift) F(dtRing,"Reed Ring",0,1,0,0,"",Rift) F(dtRingHz,"Ring Pitch",10,1000,60,100,"Hz",Rift) F(dtTone,"Dirt Tone",0,1,1,0,"",Rift) F(dtClean,"Clean Low",0,1,0,0,"",Rift) F(dtFollow,"Bellows to Dirt",0,1,0,0,"",Rift) \
- B(sawDirt,"Saw Dirt",0,Rift) F(sdFuzz,"Saw Fuzz",0,1,0,0,"",Rift) F(sdFold,"Saw Fold",0,1,0,0,"",Rift) F(sdCrush,"Saw Crush",0,1,0,0,"",Rift) F(sdRing,"Saw Ring",0,1,0,0,"",Rift) \
  F(exSwarm,"Swarm",0,1,0,0,"",Rift) F(exEvolve,"Evolve",0,1,0,0,"",Rift) F(mcAmt,"Machine",0,1,0,0,"",Rift) C(mcDiv,"Machine Grid",AERONA_DIV,11,Rift) I(mcSteps,"Machine Steps",3,16,16,Rift) B(poDrone,"Drone",0,Rift) \
- F(tpWorn,"Worn Tape",0,1,0,0,"",Rift) C(tpMode,"Tape Mode","Reverse|Half Speed",0,Rift) F(tpMix,"Tape Mix",0,1,0,0,"",Rift) F(tpLen,"Tape Length",.1f,2,.9f,0,"s",Rift) B(stHold,"Stutter",0,Rift) F(stTime,"Stutter Time",.02f,.5f,.2f,0,"s",Rift) F(stRush,"Rush",0,1,.5f,0,"",Rift)
+ F(tpWorn,"Worn Tape",0,1,0,0,"",Rift) C(tpMode,"Tape Mode","Reverse|Half Speed",0,Rift) F(tpMix,"Tape Mix",0,1,0,0,"",Rift) F(tpLen,"Tape Length",.1f,2,.9f,0,"s",Rift) B(stHold,"Stutter",0,Rift) F(stTime,"Stutter Time",.02f,.5f,.2f,0,"s",Rift) F(stRush,"Rush",0,1,.5f,0,"",Rift) \
+ F(rcAmt,"Ricochet",0,1,0,0,"",Bellows) C(rcMode,"Ricochet Figure","Triple|Quadruple|Quintuple|Falling|Rising|Changing",0,Bellows) C(rcDiv,"Ricochet Beat",AERONA_DIV,6,Bellows) F(rcTight,"Tightness",0,1,.5f,0,"",Bellows) F(rcAccent,"First Stroke",0,1,.5f,0,"",Bellows) F(rcKnock,"Corner Knock",0,1,.4f,0,"",Bellows) \
+ F(rdLife,"Reed Life",0,1,.4f,0,"",Reed) F(bdMove,"Bellows Volume",0,1,.5f,0,"",Reed) \
+ F(meCreak,"Creak",0,1,.1f,0,"",Perf) F(meCorner,"Corners",0,1,.3f,0,"",Perf) F(mePad,"Pallet Slap",0,1,.3f,0,"",Perf) F(meStop,"Register Clunk",0,1,.4f,0,"",Perf) F(meTone,"Mech Pitch",-1,1,0,0,"",Perf) F(meTrack,"Mech Key Track",0,1,.15f,0,"",Perf) F(meSend,"Mech Send",0,1,.15f,0,"",Perf) \
+ F(arpGhost,"Ghost Keys",0,1,0,0,"",Seq) F(arpStroke,"Bellows Strokes",0,1,0,0,"",Seq) \
+ F(maBreath,"Breath",0,1,0,0,"",Global) F(maMech,"Mechanism",0,1,0,0,"",Global) F(maStrange,"Strange",0,1,0,0,"",Global) F(maSpace,"Space",0,1,0,0,"",Global)
 
 namespace aerona
 {
@@ -119,7 +119,7 @@ namespace P
 }
 
 enum class Src { None, Lfo1, Lfo2, Env1, Env2, Velocity, Aftertouch, ModWheel, BellowsP, BellowsF, Expression, Breath, Sequencer, Random, KeyTrack, ChaosX, ChaosY, Count };
-enum class Dst { None, ReedChar, Richness, Detune, AirPressure, Airflow, AirNoise, GrainDens, GrainSize, GrainPos, SpecMotion, FreqShift, MorphPos, Cutoff, Resonance, SatDrive, ChorusMix, DelayMix, DelayFeed, ReverbMix, Width, Pitch, OddEven, ReedLevel, AirLevel, MorphLevel, Shake, Vibrato, Pulse, Beating, MechLevel, Unpitched, Instability, RiftMix, Breed, Bones, Fold, Ring, Repeat, Swarm, Evolve, Machine, Fuzz, Worn, SawLevel, HalfKey, OverPos, OverAmt, BodySize, Count };
+enum class Dst { None, ReedChar, Richness, Detune, AirPressure, Airflow, AirNoise, GrainDens, GrainSize, GrainPos, SpecMotion, FreqShift, MorphPos, Cutoff, Resonance, SatDrive, ChorusMix, DelayMix, DelayFeed, ReverbMix, Width, Pitch, OddEven, ReedLevel, AirLevel, MorphLevel, Shake, Vibrato, Pulse, Beating, MechLevel, Unpitched, Instability, Bones, Repeat, Swarm, Evolve, Machine, HalfKey, OverPos, OverAmt, BodySize, Ricochet, Creak, Count };
 
 using ParamArray = std::array<float, (size_t) P::kCount>;   // plain (denormalised) values
 } // namespace aerona

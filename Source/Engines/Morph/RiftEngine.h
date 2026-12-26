@@ -22,17 +22,15 @@ struct ChaosSource
     }
 };
 
-/** RIFT: the destructive part of MORPH. Tempo-locked memory cuts, tuned resonant bones, wavefolding,
-    ring modulation, decimation - and a feedback tap that lets the result modulate the reeds. */
+/** Tempo-locked memory cuts (Relic) and tuned resonators (Bones). Linear: nothing here distorts. */
 class RiftEngine
 {
 public:
     struct Settings
     {
-        float mix = 1, chaos = .2f, chance = 0, bone = 0, boneDecay = 1.5f, boneHz = 220, fold = 0, crush = 0, ring = 0, ringHz = 311;
+        float chaos = .2f, chance = 0, bone = 0, boneDecay = 1.5f, boneHz = 220;
         int mode = 6, cuts = 4, tuning = 2; double gridBeats = .5, beat = 0, beatsPerSample = 0; float chaosX = 0, chaosY = 0;
     };
-    static constexpr int kCrossDelay = 2 * kMaxChunk;
 
     void prepare (float r)
     {
@@ -47,14 +45,7 @@ public:
         for (auto& m : mem) std::fill (m.begin(), m.end(), 0.0f);
         for (auto& c : comb) for (auto& d : c) d.reset();
         for (auto& a : damp) for (auto& d : a) d = 0;
-        w = 0; active = -1; gate = 0; cell = -1; hold[0] = hold[1] = 0; count = 0; rs = 0; rc = 1; fz[0] = fz[1] = 0; cross.fill (0); cw = 0; dc = 0; boneG = 0;
-    }
-
-    /** Fixed-latency copy of the last output, used as audio-rate modulation by the reeds. */
-    void readCross (float* out, int n) const noexcept { for (int i = 0; i < n; ++i) out[i] = cross[(size_t) ((cw + i - kCrossDelay) & (kCross - 1))]; }
-    void pushCross (const float* L, const float* R, int n) noexcept
-    {
-        for (int i = 0; i < n; ++i) { const float x = 0.5f * (L[i] + R[i]); dc += 0.002f * (x - dc); cross[(size_t) cw] = softClip (3.0f * (x - dc)); cw = (cw + 1) & (kCross - 1); }
+        w = 0; active = -1; gate = 0; cell = -1; boneG = 0;
     }
 
     void process (const Settings& s, float* L, float* R, int n) noexcept
@@ -70,9 +61,6 @@ public:
             fb[k] = std::pow (10.0f, -3.0f / (hz * std::max (0.03f, s.boneDecay)));
         }
         const float boneInc = (s.bone - boneG) / (float) n, dampC = 1.0f - std::exp (-kTwoPi * 6500.0f / sr);
-        const float drive = std::max (0.0f, s.fold * (1.0f + 0.7f * wob * s.chaosX)), fg = 1.0f + 13.0f * drive * drive, fw = std::min (1.0f, s.fold * 6.0f);
-        const float rw = kTwoPi * std::clamp (s.ringHz * std::exp2 (1.2f * wob * s.chaosY), 0.5f, sr * 0.4f) / sr, cr = std::cos (rw), sn = std::sin (rw);
-        const float stepLen = 1.0f + 46.0f * s.crush * s.crush * (sr / 48000.0f), q = std::exp2 (15.0f - 11.5f * std::sqrt (s.crush));
         const double grid = std::max (1.0e-3, s.gridBeats); const auto cellLen = (float) std::min (grid / std::max (1.0e-9, s.beatsPerSample), (double) mask * 0.22);
 
         for (int i = 0; i < n; ++i)
@@ -113,8 +101,6 @@ public:
             }
             w = (w + 1) & mask;
 
-            // --- ring
-            { const float ns = rs * cr + rc * sn; rc = rc * cr - rs * sn; rs = ns; const float m = lerp (1.0f, 1.5f * ns, s.ring); l *= m; r *= lerp (1.0f, 1.5f * rc, s.ring); }
             // --- bones
             boneG += boneInc;
             if (boneG > 0.0005f)
@@ -130,31 +116,14 @@ public:
                     }
                 l = l * (1.0f - 0.6f * boneG) + 0.42f * boneG * o[0];  r = r * (1.0f - 0.6f * boneG) + 0.42f * boneG * o[1];
             }
-            // --- fold, with first-order antiderivative anti-aliasing
-            if (fw > 0)
-            {
-                float* io[2] = { &l, &r };
-                for (int c = 0; c < 2; ++c)
-                {
-                    const float u = *io[c] * fg * 2.2f, d = u - fz[c]; const float y = std::abs (d) > 1.0e-2f ? (std::cos (fz[c]) - std::cos (u)) / d : std::sin (0.5f * (u + fz[c]));
-                    fz[c] = u;  *io[c] = lerp (*io[c], y * lerp (0.45f, 0.24f, drive), fw);
-                }
-            }
-            // --- crush: aliasing is the point here
-            if (s.crush > 0.001f)
-            {
-                count += 1; if (count >= stepLen) { count -= stepLen; hold[0] = std::round (l * q) / q; hold[1] = std::round (r * q) / q; }
-                const float m = std::min (1.0f, s.crush * 8.0f); l = lerp (l, hold[0], m); r = lerp (r, hold[1], m);
-            }
-            L[i] = lerp (L[i], l, s.mix);  R[i] = lerp (R[i], r, s.mix);
+            L[i] = l;  R[i] = r;
         }
-        const float k = 1.5f - 0.5f * (rs * rs + rc * rc); rs *= k; rc *= k;
     }
     bool cutting() const noexcept { return active >= 0; }
 private:
-    static constexpr int kBones = 6, kCross = 1024;
-    std::vector<float> mem[2]; FracDelay comb[2][kBones]; float damp[2][kBones] {}; std::array<float, kCross> cross {};
-    float sr = 48000, gate = 0, t = 0, hold[2] {}, count = 0, rs = 0, rc = 1, fz[2] {}, dc = 0, boneG = 0; long cell = -1;
-    int mask = 0, w = 0, active = -1, next = -1, start = 0, pendingStart = 0, shuffle = 1, pendingShuffle = 1, cuts = 4, pendingCuts = 4, cw = 0; bool swap = false;
+    static constexpr int kBones = 6;
+    std::vector<float> mem[2]; FracDelay comb[2][kBones]; float damp[2][kBones] {};
+    float sr = 48000, gate = 0, t = 0, boneG = 0; long cell = -1;
+    int mask = 0, w = 0, active = -1, next = -1, start = 0, pendingStart = 0, shuffle = 1, pendingShuffle = 1, cuts = 4, pendingCuts = 4; bool swap = false;
 };
 } // namespace aerona

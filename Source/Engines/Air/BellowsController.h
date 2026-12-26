@@ -22,16 +22,18 @@ public:
         float shake = 0, shakeRate = 6.5f, vibrato = 0, vibRate = 5.2f, vibOnset = .4f, tremolo = 0, tremRate = 7,
               pulse = 0, pulsePhase = 0, cresc = 0, crescTime = 3, accent = 0, revAccent = 0, random = 0, sens = .5f, release = 2,
               phrase = 0, phraseTime = 4;
+        float ricochet = 0, rcPhase = 0, rcGain = 1, tight = .5f; int rcStroke = 0;   // figure resolved by the engine from song position
+        bool strokes = false;
         int subito = 0;
         bool notesActive = false;
     };
-    struct State { float pressure = 0, flow = 0, direction = 1, vibratoCents = 0, speed = 0; bool reversed = false; };
+    struct State { float pressure = 0, flow = 0, direction = 1, vibratoCents = 0, speed = 0, opening = .4f, knock = 0; bool reversed = false; };
 
     void prepare() { drift.seed (11); gust.seed (23); human.seed (37); reset(); }
     void reset() noexcept
     {
         pos = vel = 0; phase = 0; flutterPhase = shakePhase = vibPhase = tremPhase = 0; sign = 1; dirSmooth = 1; wasActive = false;
-        phraseClock = 0; accentEnv = 0; sinceFlip = 10; hold = 0; state = {}; lastSubito = 0; primed = false;
+        phraseClock = 0; accentEnv = 0; sinceFlip = 10; hold = 0; state = {}; lastSubito = 0; primed = false; opening = .4f; flip = false; lastStroke = -1;
     }
 
     /** Note-on gesture: an arm accent proportional to velocity. */
@@ -40,9 +42,12 @@ public:
         accentEnv = std::max (accentEnv, s.accent * lerp (1.0f, velocity * velocity * 1.6f, s.sens));
     }
 
+    /** One deliberate change of direction, e.g. from an arpeggiator accent. */
+    void turn() noexcept { flip = true; }
+
     const State& tick (const Settings& s, float dt) noexcept
     {
-        state.reversed = false;
+        state.reversed = false;  state.knock = 0;
         const float before = sign;
         if (s.notesActive && ! wasActive)
         {
@@ -76,7 +81,7 @@ public:
         }
         if (s.subito == 1) target *= 0.3f; else if (s.subito == 2) target = std::max (target * 1.5f, 0.95f);
 
-        if (s.direction != Alternate && s.shake < 0.01f) sign = s.direction == Pull ? -1.0f : 1.0f;
+        if (s.direction != Alternate && s.shake < 0.01f && s.ricochet < 0.01f && ! s.strokes) sign = s.direction == Pull ? -1.0f : 1.0f;
 
         // Shake: the arm reverses every half cycle; pressure collapses briefly at each turn.
         if (s.shake > 0.0f && s.notesActive)
@@ -87,7 +92,17 @@ public:
             target *= 1.0f - s.shake * 0.8f * (1.0f - std::sqrt (std::max (0.0f, w)));
         }
         else shakePhase = 0;
-        if (sign != before) { state.reversed = true; if (phraseClock > 0.05f) sinceFlip = 0; }          // between phrases there is nothing to interrupt
+
+        // Ricochet: the closed bellows frames bounce against each other. Every bounce is a full stroke -
+        // a new direction, a burst of pressure, and the corners knocking together.
+        if (s.ricochet > 0.0f && s.notesActive)
+        {
+            if (s.rcStroke != lastStroke) { lastStroke = s.rcStroke; sign = -sign; state.knock = s.rcGain * s.ricochet; }
+            const float a = 0.07f, body = s.rcPhase < a ? s.rcPhase / a : std::exp (-(s.rcPhase - a) * (0.8f + 5.5f * s.tight));
+            target *= lerp (1.0f, 1.45f * s.rcGain * body, s.ricochet);
+        }
+        if (flip) { flip = false; if (s.notesActive) sign = -sign; }
+        if (sign != before) { state.reversed = true; if (phraseClock > 0.05f && s.ricochet < 0.3f) sinceFlip = 0; }          // between phrases there is nothing to interrupt
         sinceFlip += dt;
         if (sinceFlip < 0.5f) target *= 1.0f - 0.35f * std::exp (-sinceFlip / 0.03f) + 0.7f * s.revAccent * std::exp (-sinceFlip / 0.09f) * std::min (1.0f, sinceFlip / 0.012f);
 
@@ -117,6 +132,7 @@ public:
         double w = kTwoPi * 28.0 * std::pow (0.018, (double) s.inertia);
         if (s.subito != lastSubito) { lastSubito = s.subito; quick = 0.15f; }
         if (quick > 0) { quick -= dt; w = std::max (w, kTwoPi * 20.0); }                 // subito ignores inertia
+        if (s.ricochet > 0.0f) w = std::max (w, (double) (kTwoPi * 34.0f * s.ricochet));
         const int steps = 1 + (int) (w * dt * 2.5);
         const double h = (double) dt / steps;
         for (int i = 0; i < steps; ++i)
@@ -134,6 +150,10 @@ public:
         state.pressure  = (float) pos * hold;
         state.flow      = clamp01 ((s.flow + s.midiFlow) * (0.75f * (float) pos + 0.12f * speed) * 1.6f) * hold;
         state.direction = dirSmooth;
+        // Pushing empties the bellows, pulling fills them: the air volume behind the reeds keeps changing.
+        opening += -dirSmooth * state.flow * dt * 0.28f;
+        if (opening < 0.05f || opening > 0.95f) { opening = std::clamp (opening, 0.05f, 0.95f); if (s.direction == Alternate && s.notesActive && sinceFlip > 0.4f) flip = true; }
+        state.opening = opening;
         state.speed     = (0.25f * speed + 0.4f * (float) pos) * hold;
         return state;
     }
@@ -156,7 +176,7 @@ public:
     }
 private:
     double pos = 0, vel = 0, phase = 0;
-    float flutterPhase = 0, shakePhase = 0, vibPhase = 0, tremPhase = 0, sign = 1, dirSmooth = 1, phraseClock = 0, accentEnv = 0, sinceFlip = 10, hold = 0, quick = 0;
+    float flutterPhase = 0, shakePhase = 0, vibPhase = 0, tremPhase = 0, sign = 1, dirSmooth = 1, phraseClock = 0, accentEnv = 0, sinceFlip = 10, hold = 0, quick = 0, opening = .4f; bool flip = false; int lastStroke = -1;
     int lastSubito = 0; bool wasActive = false, primed = false;
     SlowNoise drift, gust, human; State state;
 };

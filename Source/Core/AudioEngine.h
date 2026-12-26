@@ -15,7 +15,6 @@
 #include "../Effects/WornTape.h"
 #include "../Engines/Reed/AccordionBody.h"
 #include "RoutingMatrix.h"
-#include "SawLayer.h"
 #include "VoiceManager.h"
 #include <atomic>
 
@@ -31,8 +30,9 @@ struct HostTime { bool valid = false, playing = false; double ppq = 0, bpm = 120
 /** Lock-free read-outs for the editor. */
 struct Telemetry
 {
-    std::atomic<float> pressure { 0 }, flow { 0 }, direction { 1 }, morph { .5f }, peakL { 0 }, peakR { 0 }, reed { 0 }, air { 0 }, morphLevel { 0 }, lfo1 { 0 }, lfo2 { 0 }, chaosX { 0 }, chaosY { 0 };
-    std::atomic<int> voices { 0 }, step { -1 }, articulation { 0 }, cutting { 0 }, step16 { 0 };
+    std::atomic<float> pressure { 0 }, flow { 0 }, direction { 1 }, morph { .5f }, peakL { 0 }, peakR { 0 }, reed { 0 }, air { 0 }, morphLevel { 0 }, lfo1 { 0 }, lfo2 { 0 }, chaosX { 0 }, chaosY { 0 }, opening { .4f }, stroke { 0 };
+    std::atomic<std::uint64_t> keysLow { 0 }, keysHigh { 0 };
+    std::atomic<int> voices { 0 }, step { -1 }, articulation { 0 }, arpStep { -1 }, cutting { 0 }, step16 { 0 };
 };
 
 /** Complete instrument without any plugin framework. process() is allocation-, lock- and syscall-free. */
@@ -74,12 +74,13 @@ private:
     void loadVoiceSettings() noexcept;
 
     double sr = 48000; int chunk = 32;
-    SmoothedParameters p; ParamArray target {}; std::vector<int> busHard, outHard; std::vector<char> hardMask;
+    SmoothedParameters p, base;                              // base: smoothed host values; p: base with the four macros applied
+    void applyMacros() noexcept; ParamArray target {}; std::vector<int> busHard, outHard; std::vector<char> hardMask;
     VoiceManager voices; VoiceManager::Settings voiceSettings; VoiceContext ctx; ModulationMatrix matrix;
     BellowsController bellows; BellowsController::Settings bellowsSettings; DestArray lastGlobal {}; AirEngine air; MorphEngine morph; MorphController morphCtl; RoutingMatrix routing;
     LFO lfo[2]; StepSequencer seq; Arpeggiator arp; HeldNotes held;
     ArticulationEngine artic; Tuning tuning; MechanicalNoise mech; LeftHand left; ChordTechniques chords;
-    int pedalKey = -1, chordIndex = 0; unsigned noteCounter = 0; double seconds = 0, lastOn = -1;
+    int pedalKey = -1, chordIndex = 0; unsigned noteCounter = 0, strokeCounter = 0; double seconds = 0, lastOn = -1;
     Filter filter; Saturation sat; Chorus chorus; Delay delay; Reverb reverb; StereoProcessor stereo;
     AlignDelay alignReed, alignAir; Buses bus;
 
@@ -88,9 +89,9 @@ private:
     float bend = 0, channelAT = 0, busDuck = 1, outDuck = 1, seqMod = 0;
     double beats = 0, beatOrigin = 0, bpm = 120, beatsPerSample = 0;
     struct ChordHit { double beat = -100; int pitch = 0; float velocity = 1; double gate = 0; } lastHit; int physicalKeys = 0;
-    ChaosSource chaos; RiftEngine rift; float lastRoot = 220, sawGate = 1; SawLayer saw; Dirt reedDirt; AccordionBody body; WornTape tape; std::array<bool, 128> down {}, droning {}; bool droneWas = false; bool fresh = true, hostPlaying = false, busPending = false, outPending = false, wasGenerating = false, specWas = false;
-    Ramp gReed[2], gAir[2], gMorph[2], onReed, onAir, onMorph, gOut, sendR, sendA, sendM;
-    struct FxFade { float g = 0; } fxOn[8];
+    ChaosSource chaos; RiftEngine rift; float lastRoot = 220; int lastReg = -1; AccordionBody body; WornTape tape; std::array<bool, 128> down {}, droning {}; bool droneWas = false; bool fresh = true, hostPlaying = false, busPending = false, outPending = false, wasGenerating = false, specWas = false;
+    Ramp gReed[2], gAir[2], gMorph[2], onReed, onAir, onMorph, gOut, sendR, sendA, sendM, sendX;
+    struct FxFade { float g = 0; } fxOn[6];
     std::atomic<bool> transition { false };
 };
 } // namespace aerona

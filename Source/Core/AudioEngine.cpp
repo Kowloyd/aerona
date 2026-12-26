@@ -5,8 +5,8 @@ namespace aerona
 void AudioEngine::prepare (double sampleRate, int)
 {
     sr = sampleRate;
-    p.prepare();  target = p.now;
-    voices.prepare();  bellows.prepare();  air.prepare ((float) sr);  morph.prepare ((float) sr);  morphCtl.prepare();  mech.prepare ((float) sr);  rift.prepare ((float) sr);  saw.prepare ((float) sr);  reedDirt.prepare ((float) sr);  body.prepare ((float) sr);  tape.prepare ((float) sr);  tuning.update (p);
+    base.prepare();  p.prepare();  target = base.now;
+    voices.prepare();  bellows.prepare();  air.prepare ((float) sr);  morph.prepare ((float) sr);  morphCtl.prepare();  mech.prepare ((float) sr);  rift.prepare ((float) sr);  body.prepare ((float) sr);  tape.prepare ((float) sr);  tuning.update (p);
     lfo[0].prepare (41);  lfo[1].prepare (42);
     filter.prepare ((float) sr); sat.prepare ((float) sr); chorus.prepare ((float) sr); delay.prepare ((float) sr); reverb.prepare ((float) sr); stereo.prepare ((float) sr);
     alignReed.prepare (morph.latency());  alignAir.prepare (morph.latency());
@@ -24,8 +24,19 @@ void AudioEngine::prepare (double sampleRate, int)
 void AudioEngine::reset() noexcept
 {
     voices.reset(); bellows.reset(); air.reset(); morph.reset(); filter.reset(); sat.reset(); chorus.reset(); delay.reset(); reverb.reset(); stereo.reset();
-    alignReed.reset(); alignAir.reset(); held.clear(); left.reset(); chords.reset(); mech.reset(); rift.reset(); chaos.reset(); saw.reset(); reedDirt.reset(); body.reset(); tape.reset(); down.fill (false); droning.fill (false); physicalKeys = 0; lastHit = {}; artic.reset(); pedalKey = -1; offCount = 0; seq.stop(); arp.restart();
+    alignReed.reset(); alignAir.reset(); held.clear(); left.reset(); chords.reset(); mech.reset(); rift.reset(); chaos.reset(); body.reset(); tape.reset(); down.fill (false); droning.fill (false); physicalKeys = 0; lastHit = {}; artic.reset(); pedalKey = -1; offCount = 0; seq.stop(); arp.restart();
     cc.fill (0); ccSeen.fill (false); bend = channelAT = seqMod = 0; busDuck = outDuck = 1; busPending = outPending = false; beats = beatOrigin = 0; hostPlaying = false;
+}
+
+/** Four big hands on many small screws. Zero leaves the patch exactly as saved. */
+void AudioEngine::applyMacros() noexcept
+{
+    p.now = base.now;
+    auto up = [&] (int id, float amount) { auto& v = p.now[(size_t) id]; const float top = ParameterManager::defs()[(size_t) id].max; v += (top - v) * amount; };
+    if (const float b = base[P::maBreath]; b > 0) { up (P::anLevel, .7f * b); up (P::meGasp, b); up (P::meLeak, .8f * b); up (P::exAir, .45f * b); up (P::afTurb, .6f * b); up (P::acFall, .4f * b); }
+    if (const float m = base[P::maMech]; m > 0) { p.now[P::meOn] = 1; for (int id : { P::meKey, P::meButton, P::mePad, P::meValve, P::meBellows, P::meCorner }) up (id, m); up (P::meLevel, .85f * m); up (P::meCreak, .8f * m); up (P::meReed, .7f * m); up (P::meRattle, .5f * m); up (P::meSend, .3f * m); }
+    if (const float x = base[P::maStrange]; x > 0) { up (P::acOver, .7f * x); up (P::exEvolve, x); up (P::exSwarm, .35f * x); up (P::acHalf, .3f * x); up (P::acCipher, .7f * x); up (P::exInst, .3f * x); up (P::riBone, .3f * x); up (P::acScoop, .6f * x); }
+    if (const float d = base[P::maSpace]; d > 0) { p.now[P::rvOn] = 1; up (P::rvMix, .5f * d); up (P::rvDecay, .45f * d); up (P::rvSize, .8f * d); up (P::acLoose, .6f * d); up (P::stWidth, .5f * d); }
 }
 
 float AudioEngine::controller (int dst, float neutral, bool multiply) const noexcept
@@ -72,7 +83,6 @@ int AudioEngine::registerSlot (float vel) noexcept
 void AudioEngine::stopNote (int note, int hand) noexcept
 {
     voices.noteOff (note, hand, voiceSettings, tuning, ctx.reeds);
-    saw.noteOff (note);
 }
 
 void AudioEngine::startNote (int note, float vel, int hand, float wait, float transient) noexcept
@@ -83,7 +93,6 @@ void AudioEngine::startNote (int note, float vel, int hand, float wait, float tr
     shape.wait = wait;
     shape.regSlot = hand == 1 ? 2 : registerSlot (vel);
     voices.noteOn ({ note, vel, hand, shape }, voiceSettings, tuning, ctx.reeds);
-    if (p.on (P::sawOn)) saw.noteOn (note, vel, shape.gate, tuning);
     mech.keyDown (p, note, vel, hand == 1, shape.transient * transient);
 }
 
@@ -151,12 +160,12 @@ void AudioEngine::handle (const MidiEvent& e) noexcept
         case MidiEvent::Controller:
             cc[(size_t) key] = e.value; ccSeen[(size_t) key] = true;
             artic.controller (p, key, e.value);
-            if (key == 64) { voices.sustain (e.value >= 0.5f); saw.sustain (e.value >= 0.5f); }
+            if (key == 64) voices.sustain (e.value >= 0.5f);
             break;
         case MidiEvent::PitchBend:       bend = e.value; break;
         case MidiEvent::ChannelPressure: channelAT = e.value; break;
         case MidiEvent::PolyPressure:    voices.polyAftertouch (key, e.value); break;
-        case MidiEvent::AllNotesOff:     held.clear(); physicalKeys = 0; left.reset(); chords.reset(); pedalKey = -1; offCount = 0; down.fill (false); droning.fill (false); saw.allNotesOff(); voices.allNotesOff(); break;
+        case MidiEvent::AllNotesOff:     held.clear(); physicalKeys = 0; left.reset(); chords.reset(); pedalKey = -1; offCount = 0; down.fill (false); droning.fill (false); voices.allNotesOff(); break;
     }
 }
 
@@ -229,7 +238,12 @@ void AudioEngine::runGenerators (double b0, double b1) noexcept
     if (p.on (P::lhOn))
         left.tick (p, b0, b1, [this] (int note, float vel, double gate) { generatedNote (note, vel, gate, 1); });
     auto play = [&] (int note, float vel, double gate) { generatedNote (note, vel, gate); lastHit = { b0, 0, 1.0f, gate }; };
-    if (arpOn) arp.tick (p, held, b0, b1, play);
+    if (arpOn)
+        arp.tick (p, held, b0, b1, [&] (int note, float vel, double gate)
+        {
+            if (p[P::arpStroke] > 0.01f && hash01 (++strokeCounter, 401) < p[P::arpStroke]) bellows.turn();
+            play (note, vel, gate);
+        }, [&] (int note, float vel) { if (hash01 (++strokeCounter, 409) < p[P::arpGhost]) mech.ghost (p, note, vel * (0.4f + 0.6f * p[P::arpGhost])); });
     else if (! seqNotes && p.asInt (P::poRepeat) != 0)
         chords.tick (p, held, b0, b1, play);
     if (seqOn)
@@ -260,7 +274,7 @@ void AudioEngine::process (const ParamArray& params, const MidiEvent* ev, int nu
                            const float* ext, float* L, float* R, float* const (*aux)[2], int num) noexcept
 {
     const ScopedFlushDenormals noDenormals;
-    if (fresh) { fresh = false; target = params; p.snap (target); }          // first block: nothing to glide from
+    if (fresh) { fresh = false; target = params; base.snap (target); }          // first block: nothing to glide from
     for (size_t i = 0; i < target.size(); ++i)
     {
         if (! hardMask[i]) target[i] = params[i];
@@ -268,7 +282,7 @@ void AudioEngine::process (const ParamArray& params, const MidiEvent* ev, int nu
     }
     if (transition.exchange (false, std::memory_order_acq_rel)) busPending = outPending = true;
 
-    p.advance (target, 0.0f);                                               // switches apply before this block's notes do
+    base.advance (target, 0.0f);  applyMacros();                                               // switches apply before this block's notes do
     tuning.update (p);
 
     const bool useHost = p.asInt (P::clock) == 0 && host.valid;
@@ -313,7 +327,7 @@ static void panGains (float db, float pan, float& l, float& r) noexcept
 void AudioEngine::slice (const float* ext, float* outL, float* outR, float* const (*aux)[2], int off, int n) noexcept
 {
     const float fs = (float) sr, dt = (float) n / fs;
-    p.advance (target, 1.0f - std::exp (-dt / 0.012f));
+    base.advance (target, 1.0f - std::exp (-dt / 0.012f));  applyMacros();
     loadVoiceSettings();
     matrix.load (p);
 
@@ -342,10 +356,29 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
     bs.vibrato = clamp01 (p[P::gsVib] + controller (9, 0.0f, false) + prev % Dst::Vibrato); bs.vibRate = p[P::gsVibRate]; bs.vibOnset = p[P::gsVibDelay];
     bs.tremolo = p[P::gsTrem]; bs.tremRate = p[P::gsTremRate]; bs.pulse = clamp01 (p[P::gsPulse] + prev % Dst::Pulse);
     { const double q = std::max (0.0, b0) / divisionBeats (p.asInt (P::gsPulseDiv)); bs.pulsePhase = (float) (q - std::floor (q)); }
+    bs.ricochet = clamp01 (p[P::rcAmt] + prev % Dst::Ricochet);  bs.tight = p[P::rcTight];  bs.strokes = p.on (P::arpOn) && p[P::arpStroke] > 0.01f;
+    if (bs.ricochet > 0)
+    {
+        const double beat = std::max (0.0, b0) / divisionBeats (p.asInt (P::rcDiv)); const long bar = (long) std::floor (beat + 1.0e-9); const float u = std::min (0.99999f, (float) std::max (0.0, beat - (double) bar));
+        int fig = p.asInt (P::rcMode), k = 0; float ph = 0, gain = 1;
+        if (fig == 5) fig = (int) (hash01 ((std::uint32_t) bar, 307) * 4.99f);
+        if (fig < 3) { const float q = u * (float) (fig + 3); k = (int) q; ph = q - (float) k; gain = k == 0 ? 1.0f : 1.0f - 0.55f * p[P::rcAccent]; }
+        else
+        {
+            // A dropped frame: each bounce lasts 0.66 of the one before. Rising plays the same film backwards.
+            const float x = fig == 3 ? u : 1.0f - u, ratio = 0.66f, span = 1.0f - 0.0357f;
+            k = std::min (7, (int) (std::log (1.0f - x * span) / std::log (ratio))); const float t0 = (1.0f - std::pow (ratio, (float) k)) / span, t1 = (1.0f - std::pow (ratio, (float) k + 1)) / span;
+            ph = clamp01 ((x - t0) / (t1 - t0)); if (fig == 4) ph = 1.0f - ph;
+            gain = std::pow (1.0f - 0.22f * p[P::rcAccent], (float) k);
+        }
+        bs.rcStroke = (int) ((bar * 16 + k) & 0xffffff);  bs.rcPhase = ph;  bs.rcGain = gain;
+    }
     bs.cresc = p[P::gsCresc]; bs.crescTime = p[P::gsCrescTime]; bs.accent = p[P::gsAccent]; bs.revAccent = p[P::gsRevAcc]; bs.random = p[P::gsRand]; bs.sens = p[P::gsSens]; bs.release = p[P::gsRelease];
     bs.phrase = p[P::dyPhrase]; bs.phraseTime = p[P::dyPhraseTime]; bs.subito = controller (10, 0.0f, false) >= 0.5f ? 1 : p.asInt (P::dySubito);
     const auto& bl = bellows.tick (bs, dt);
-    if (bl.reversed && bs.notesActive) mech.bellowsTurn (p, bl.pressure);
+    if (bl.knock > 0) mech.corner (p, bl.knock * p[P::rcKnock] * 2.0f, bl.direction);
+    else if (bl.reversed && bs.notesActive) mech.bellowsTurn (p, bl.pressure);
+    if (const int rg = p.asInt (P::reg); rg != lastReg) { if (lastReg >= 0) mech.registerStop (p); lastReg = rg; }
     seconds += dt;  artic.advance (dt);
 
     auto& s = ctx.sources; s.fill (0);
@@ -363,7 +396,7 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
     }
     const double mq = std::max (0.0, b0) / divisionBeats (p.asInt (P::mcDiv));
     ctx.step = (int) std::fmod (std::floor (mq + 1.0e-9), (double) std::max (3, p.asInt (P::mcSteps)));  ctx.stepPos = (float) (mq - std::floor (mq + 1.0e-9));
-    ctx.swarm = p[P::exSwarm];  ctx.evolve = p[P::exEvolve];  ctx.machine = p[P::mcAmt];
+    ctx.swarm = p[P::exSwarm];  ctx.evolve = p[P::exEvolve];  ctx.machine = p[P::mcAmt];  ctx.life = p[P::rdLife];
     ctx.players = std::clamp (p.asInt (P::acPlayers), 1, p.asInt (P::quality) == 0 ? 2 : 4);  ctx.loose = p[P::acLoose];  ctx.half = p[P::acHalf];  ctx.fall = p[P::acFall];  ctx.cipher = p[P::acCipher];  ctx.over = p[P::acOver];  ctx.overPos = p[P::acOverPos];
 
     // --- voices --------------------------------------------------------------------------------
@@ -383,9 +416,6 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
     ctx.glideTime = p.asInt (P::glideMode) == 0 ? 0.0f : p[P::glideTime];
     ctx.velSens = p[P::velSens];
 
-    float crossBuf[kMaxChunk]; const bool riftOn = p.on (P::riOn);
-    ctx.breed = riftOn ? p[P::riBreed] : 0.0f;  ctx.cross = nullptr;
-    if (riftOn) { rift.readCross (crossBuf, n); ctx.cross = crossBuf; }
     for (auto* b : { &bus.reed, &bus.noise, &bus.proc }) for (auto& c : *b) std::fill_n (c, n, 0.0f);
     for (auto& v : voices.voices) if (v.active) v.render (ctx, bus, n);
 
@@ -406,13 +436,10 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
         const float a = onReed.next();
         reedB[0][i] *= gReed[0].next() * a;  reedB[1][i] *= gReed[1].next() * a;
     }
-    if (ctx.reedOn) body.process (p.asInt (P::bdType), p[P::bdAmt], std::clamp (p[P::bdSize] + g % Dst::BodySize, -1.2f, 1.2f), reedB[0], reedB[1], n);
-    // Dirt sits on the reeds themselves, so AIR and MORPH receive the damaged sound.
-    const float push = 1.0f - p[P::dtFollow] * (1.0f - clamp01 (bl.pressure / 0.85f));
-    reedDirt.process ({ p.on (P::rdDirt), clamp01 (p[P::dtFuzz] + g % Dst::Fuzz) * push, p[P::dtFold] * push, p[P::dtCrush], p[P::dtRing], p[P::dtRingHz], 400.0f * std::pow (50.0f, p[P::dtTone]), p[P::dtClean] }, reedB[0], reedB[1], n);
+    if (ctx.reedOn) body.process (p.asInt (P::bdType), p[P::bdAmt], std::clamp (p[P::bdSize] + g % Dst::BodySize + 0.5f * p[P::bdMove] * (bl.opening - 0.5f), -1.2f, 1.2f), reedB[0], reedB[1], n);
     for (int i = 0; i < n; ++i) { airB[0][i] += routing.reedToAir * reedB[0][i];  airB[1][i] += routing.reedToAir * reedB[1][i]; }
     float mechB[2][kMaxChunk] {};
-    mech.render (p, 0.7f * (g % Dst::MechLevel) + controller (11, 0.0f, false), bs.notesActive ? 1.0f : 0.0f, bl.pressure, bl.speed, mechB[0], mechB[1], n);
+    mech.render (p, 0.7f * (g % Dst::MechLevel) + controller (11, 0.0f, false), bs.notesActive ? 1.0f : 0.0f, bl.pressure, bl.speed, clamp01 (p[P::meCreak] + g % Dst::Creak), mechB[0], mechB[1], n);
     int mechOut = p.asInt (P::meOut);
     if (mechOut == 0 && ! airOn) mechOut = 1;
     if (mechOut == 0) for (int i = 0; i < n; ++i) { airB[0][i] += mechB[0][i]; airB[1][i] += mechB[1][i]; }
@@ -432,7 +459,7 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
             for (int i = 0; i < n; ++i)
             {
                 in[c][i] = routing.reedToMorph * reedB[c][i] + routing.airToMorph * airB[c][i] + routing.procToMorph * procB[c][i]
-                         + (ext != nullptr ? routing.extToMorph * ext[off + i] : 0.0f);
+                         + (ext != nullptr ? routing.extToMorph * ext[off + i] : 0.0f) + routing.mechToMorph * 1.6f * mechB[c][i];
                 dry[c][i] = routing.morphDry * (in[c][i] - routing.procToMorph * procB[c][i]);
             }
         MorphEngine::Settings ms;
@@ -482,11 +509,7 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
     place (airB, routing.airDirect, p.asInt (P::airOut), 1, sendA, pk[1]);
     place (wet, 1.0f, p.asInt (P::morphOut), 2, sendM, pk[2]);
 
-    float sawB[2][kMaxChunk] {};
-    const float mc = clamp01 (p[P::mcAmt] + g % Dst::Machine);
-    saw.render (p, { bl.pressure, lerp (1.0f, Voice::machineHit (3, ctx.step) && ctx.stepPos < 0.6f ? 1.1f : 0.0f, mc) * dbToGain (12.0f * (g % Dst::SawLevel)), clamp01 (p[P::exSwarm] + g % Dst::Swarm), ctx.pitchOffset, push }, sawB[0], sawB[1], n);
-    { float ignore = 0; Ramp none; place (sawB, 1.0f, 0, 0, none, ignore); }
-    if (mechOut > 0) { float ignore = 0; Ramp none; place (mechB, 1.0f, mechOut - 1, 3, none, ignore); }
+    if (mechOut > 0) { float ignore = 0; sendX.to (p[P::meSend], n); place (mechB, 1.0f, mechOut - 1, 3, sendX, ignore); }
 
     // --- master effects, each cross-faded in and out ------------------------------------------
     float *L = mix[0], *R = mix[1];
@@ -504,18 +527,15 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
             if (std::abs (gn - to) < 1.0e-4f) gn = to;
         }
     };
-    fx (6, P::riOn, [&]
     {
         RiftEngine::Settings r;
-        r.mix = clamp01 (p[P::riMix] + g % Dst::RiftMix);  r.chaos = p[P::riChaos];  r.chaosX = chaos.outX;  r.chaosY = chaos.outY;
+        r.chaos = p[P::riChaos];  r.chaosX = chaos.outX;  r.chaosY = chaos.outY;
         r.chance = clamp01 (p[P::riRepChance] + g % Dst::Repeat);  r.mode = p.asInt (P::riRepMode);  r.cuts = p.asInt (P::riRepCuts);  r.gridBeats = divisionBeats (p.asInt (P::riRepDiv));  r.beat = b0;  r.beatsPerSample = beatsPerSample;
         const float root = lead.active || lead.note >= 0 ? noteToHz (lead.currentPitch()) : lastRoot;  lastRoot = root;
         r.bone = clamp01 (p[P::riBone] + g % Dst::Bones);  r.tuning = p.asInt (P::riBoneTune);  r.boneDecay = p[P::riBoneDecay];  r.boneHz = root * semis (p[P::riBoneShift]);
-        r.fold = clamp01 (p[P::riFold] + g % Dst::Fold);  r.crush = p[P::riCrush];  r.ring = clamp01 (p[P::riRing] + g % Dst::Ring);  r.ringHz = root * p[P::riRingRatio];
         rift.process (r, L, R, n);
-    });
-    if (riftOn) rift.pushCross (L, R, n);
-    tape.process ({ p.asInt (P::tpMode) == 1, p.on (P::stHold), p[P::tpMix], p[P::tpLen], clamp01 (p[P::tpWorn] + g % Dst::Worn), p[P::stTime], p[P::stRush] }, L, R, n);
+    }
+    tape.process ({ p.asInt (P::tpMode) == 1, p.on (P::stHold), p[P::tpMix], p[P::tpLen], p[P::tpWorn], p[P::stTime], p[P::stRush] }, L, R, n);
     fx (0, P::flOn, [&]
     {
         const float hz = p[P::flCut] * std::exp2 (6.0f * p[P::flEnv] * lead.env2.v + 5.0f * (g % Dst::Cutoff) + controller (6, 0.0f, false) * 4.0f);
@@ -550,15 +570,18 @@ void AudioEngine::slice (const float* ext, float* outL, float* outR, float* cons
     if (bad)                                                        // last-resort recovery; never let NaN reach the host
     {
         std::fill_n (outL + off, n, 0.0f);  std::fill_n (outR + off, n, 0.0f);
-        reset();  p.snap (target);
+        reset();  base.snap (target);  applyMacros();
     }
 
     auto decay = [&] (std::atomic<float>& a, float x) { const float o = a.load (std::memory_order_relaxed); a.store (std::max (x, o * (1.0f - std::min (1.0f, dt * 6.0f))), std::memory_order_relaxed); };
     decay (telemetry.peakL, peakL); decay (telemetry.peakR, peakR); decay (telemetry.reed, pk[0]); decay (telemetry.air, pk[1]); decay (telemetry.morphLevel, pk[2]);
     constexpr auto rl = std::memory_order_relaxed;
     telemetry.pressure.store (bl.pressure, rl); telemetry.flow.store (bl.flow, rl); telemetry.direction.store (bl.direction, rl);
-    telemetry.morph.store (morphCtl.value, rl); telemetry.lfo1.store (l1, rl); telemetry.lfo2.store (l2, rl); telemetry.chaosX.store (chaos.outX, rl); telemetry.chaosY.store (chaos.outY, rl); telemetry.cutting.store (p.on (P::riOn) && rift.cutting(), rl);
+    telemetry.morph.store (morphCtl.value, rl); telemetry.lfo1.store (l1, rl); telemetry.lfo2.store (l2, rl); telemetry.chaosX.store (chaos.outX, rl); telemetry.chaosY.store (chaos.outY, rl); telemetry.cutting.store (rift.cutting(), rl);
     telemetry.articulation.store (artic.current (p, lead.velocity), rl);
+    telemetry.arpStep.store (p.on (P::arpOn) && held.count > 0 ? (int) std::fmod (std::floor (std::max (0.0, b0) / divisionBeats (p.asInt (P::arpRate))), (double) std::max (1, p.asInt (P::arpLength))) : -1, rl);
+    telemetry.opening.store (bl.opening, rl); telemetry.stroke.store (bs.ricochet > 0 ? bs.rcPhase : 0.0f, rl);
+    { std::uint64_t lo = 0, hi = 0; for (auto& v : voices.voices) if (v.keyActive() && v.note >= 0) (v.note < 64 ? lo : hi) |= 1ull << (v.note & 63); telemetry.keysLow.store (lo, rl); telemetry.keysHigh.store (hi, rl); }
     telemetry.voices.store (voices.activeCount(), rl); telemetry.step16.store (ctx.step, rl); telemetry.step.store (p.on (P::seqOn) ? seq.currentStep() : -1, rl);
 }
 } // namespace aerona

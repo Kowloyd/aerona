@@ -3,7 +3,7 @@
 ## Slojevi
 
     Plugin/      JUCE: busevi, MIDI, parametri, stanje projekta
-    GUI/         deset strana; samo čita telemetriju i piše parametre
+    GUI/         dvanaest strana; samo čita telemetriju i piše parametre
     Presets/     fabrička banka i Random (čist C++), fajlovi i omiljeni (JUCE)
     Core/        AudioEngine, VoiceManager, Voice, RoutingMatrix, tabela parametara
     Engines/     Reed, Air, Morph
@@ -46,9 +46,21 @@ Modulacija se računa na 16/32/64 uzorka (High/Normal/Eco), dvostruko više izna
 
 Domaćini zaokružuju poziciju pjesme. Zato engine vodi sopstveni brojač taktova i samo ga usmjerava ka domaćinu na kraju svakog bloka; čitanje pozicije iz početka u svakom bloku duplira ili preskače korake na granici. Audio se siječe tačno na sljedećem okidu, pa vrijeme ne zavisi od kontrolne brzine. Generisane note imaju brži odziv jezička i unaprijed napunjenu komoru.
 
-## Rift i supersaw
+## Rikošet
 
-`Reeds > Dirt > AIR > MORPH`, a supersaw sa svojim Dirt-om ulazi direktno u mikser. Rift stoji prije master efekata: `Relic > Ring > Bones > Fold > Crush`, pa Tape. *Breed* vraća izlaz Rift-a jezičcima sa stalnim kašnjenjem od 128 uzoraka i ograničenjem, pa može da pjeva, ali ne i da eksplodira. Relic odluke zavise samo od pozicije pjesme, pa isti takt uvijek zvuči isto.
+Figura se računa iz pozicije pjesme, pa isti takt uvijek zvuči isto. Svaki udarac je potez mijeha: novi smjer, nagli pritisak i udar uglova. *Falling* koristi odnos 0,66 između dva odskoka. Dok rikošet radi, inercija mijeha se zaobilazi.
+
+## Mehanika
+
+Jedan događaj je lanac udara u različite materijale (`MechanicalNoise`): celuloid, poluga, ventil, jezičak, a pri puštanju opruga, koža i dva odskoka. Škripa je model lijepljenja i proklizavanja kojem brzinu daje mijeh. Bez pokreta nema zvuka: poslije zadnjeg tona izlaz je tačna nula.
+
+## Zapremina mijeha
+
+Mijeh ima položaj: guranje ga prazni, vučenje puni. Taj položaj pomjera formante tijela, pa i držan ton stalno mijenja boju. Na kraju hoda mijeh se sam okrene.
+
+## Makroi
+
+`applyMacros()` radi na kopiji parametara u audio niti. Sačuvane vrijednosti se ne mijenjaju.
 
 ## Audio nit
 
