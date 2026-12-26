@@ -1,0 +1,42 @@
+name: Build AERONA
+on:
+  workflow_dispatch:         # only by hand: Actions > Build AERONA > Run workflow
+    inputs:
+      os:
+        description: Which system to build
+        type: choice
+        default: all
+        options: [all, windows-latest, macos-latest, ubuntu-22.04]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os == 'all' && '["windows-latest","macos-latest","ubuntu-22.04"]' || format('["{0}"]', inputs.os)) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-12 ninja-build xvfb libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxrender-dev libfreetype-dev libfontconfig1-dev
+          echo "CXX=g++-12" >> $GITHUB_ENV
+          echo "CC=gcc-12" >> $GITHUB_ENV
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+      - name: Test
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+          else ctest --test-dir build -C Release --output-on-failure; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AERONA-${{ runner.os }}
+          path: |
+            build/AERONA_artefacts/Release/VST3
+            build/AERONA_artefacts/Release/AU
+            build/AERONA_artefacts/Release/Standalone
